@@ -42,9 +42,9 @@ internal sealed class Cursor(Source source)
     private int Index { get; set; } = 0;
 
     public bool IsAtStart => Index == 0;
-    public bool IsEmpty => Index >= source.Body.Length;
+    public bool IsEmpty => Index >= source.Length;
 
-    public char Current => source.Body[Index];
+    public char Current => source[Index];
 
     [MustUseReturnValue]
     public bool Match(char c)
@@ -57,7 +57,7 @@ internal sealed class Cursor(Source source)
     [MustUseReturnValue]
     public bool Match(scoped ReadOnlySpan<char> s)
     {
-        var ok = source.Body.AsSpan(Index ..).StartsWith(s);
+        var ok = source[Index ..].StartsWith(s);
         if (ok) Index += s.Length;
         return ok;
     }
@@ -65,12 +65,12 @@ internal sealed class Cursor(Source source)
     [MustUseReturnValue]
     public bool MatchWhileAny(scoped ReadOnlySpan<char> chars)
     {
-        var end = source.Body.AsSpan(Index ..).IndexOfAnyExcept(chars);
+        var end = source[Index ..].IndexOfAnyExcept(chars);
         if (end >= 0) {
             Index += end;
         }
         else {
-            Index = source.Body.Length;
+            Index = source.Length;
         }
 
         return end != 0;
@@ -79,12 +79,12 @@ internal sealed class Cursor(Source source)
     [MustUseReturnValue]
     public bool MatchUntilAny(scoped ReadOnlySpan<char> chars)
     {
-        var end = source.Body.AsSpan(Index ..).IndexOfAnyExcept(chars);
+        var end = source[Index ..].IndexOfAny(chars);
         if (end >= 0) {
             Index += end;
         }
         else {
-            Index = source.Body.Length;
+            Index = source.Length;
         }
 
         return end != 0;
