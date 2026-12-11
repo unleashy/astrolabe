@@ -6,6 +6,8 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>astrolabe</ToolCommandName>
     <PackageOutputPath>./nupkg</PackageOutputPath>
+
+    <AssemblyVersion>0.1.0</AssemblyVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.CommandLine" Version="3.0.1" />
+    <PackageReference Include="System.CommandLine" Version="3.0.1"/>
   </ItemGroup>
 </Project>

@@ -3,5 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <IsPackable>true</IsPackable>
+
+    <AssemblyVersion>0.1.0</AssemblyVersion>
   </PropertyGroup>
 </Project>

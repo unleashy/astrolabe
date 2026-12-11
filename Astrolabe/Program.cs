@@ -40,7 +40,7 @@ static (Options?, int) ParseCli(string[] args)
         var input = result.GetRequiredValue(inputArg);
         var output =
             result.GetValue(outputOpt) ??
-            new FileInfo(Path.ChangeExtension(input.Name, ".g.cs"));
+            new FileInfo(Path.ChangeExtension(input.ToString(), ".g.cs"));
 
         options = new Options(input, output);
     });
