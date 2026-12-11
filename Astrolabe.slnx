@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="Astrolabe.Core/Astrolabe.Core.csproj" />
+  <Project Path="Astrolabe.Tests/Astrolabe.Tests.csproj" />
   <Project Path="Astrolabe/Astrolabe.csproj" />
 </Solution>
