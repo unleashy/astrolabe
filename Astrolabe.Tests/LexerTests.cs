@@ -53,6 +53,31 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void Punctuation()
+    {
+        AssertLex(
+            ".;{}()|!*+?==>",
+            tokens: [
+                new Token(TokenKind.Dot, new Loc(0, 1)),
+                new Token(TokenKind.Semicolon, new Loc(1, 2)),
+                new Token(TokenKind.BraceOpen, new Loc(2, 3)),
+                new Token(TokenKind.BraceClose, new Loc(3, 4)),
+                new Token(TokenKind.ParenOpen, new Loc(4, 5)),
+                new Token(TokenKind.ParenClose, new Loc(5, 6)),
+                new Token(TokenKind.Pipe, new Loc(6, 7)),
+                new Token(TokenKind.Bang, new Loc(7, 8)),
+                new Token(TokenKind.Star, new Loc(8, 9)),
+                new Token(TokenKind.Plus, new Loc(9, 10)),
+                new Token(TokenKind.Question, new Loc(10, 11)),
+                new Token(TokenKind.Equal, new Loc(11, 12)),
+                new Token(TokenKind.Arrow, new Loc(12, 14)),
+                new Token(TokenKind.End, new Loc(14, 14)),
+            ],
+            problems: []
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();

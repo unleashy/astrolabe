@@ -14,9 +14,21 @@ public sealed class Lexer(Source source, ProblemList problems)
             return new Token(TokenKind.End, _cursor.Locate(_cursor.NewMark()));
         }
 
-        var mark = _cursor.NewMark();
-        var rune = _cursor.NextRune();
-        return Error("invalid-char", $"unexpected character \"{Rune.Escape(rune)}\"", mark);
+        return _cursor.Current switch {
+            '.' => Punctuation(TokenKind.Dot),
+            ';' => Punctuation(TokenKind.Semicolon),
+            '{' => Punctuation(TokenKind.BraceOpen),
+            '}' => Punctuation(TokenKind.BraceClose),
+            '(' => Punctuation(TokenKind.ParenOpen),
+            ')' => Punctuation(TokenKind.ParenClose),
+            '|' => Punctuation(TokenKind.Pipe),
+            '!' => Punctuation(TokenKind.Bang),
+            '*' => Punctuation(TokenKind.Star),
+            '+' => Punctuation(TokenKind.Plus),
+            '?' => Punctuation(TokenKind.Question),
+            '=' => Punctuation(TokenKind.Equal, '>', TokenKind.Arrow),
+            _   => Invalid(),
+        };
     }
 
     private void SkipWhitespace()
@@ -37,6 +49,32 @@ public sealed class Lexer(Source source, ProblemList problems)
         }
     }
 
+    private Token Punctuation(TokenKind kind)
+    {
+        var mark = _cursor.NewMark();
+        _ = _cursor.Next();
+        return new Token(kind, _cursor.Locate(mark));
+    }
+
+    private Token Punctuation(TokenKind kind, char follow, TokenKind followKind)
+    {
+        var mark = _cursor.NewMark();
+
+        _ = _cursor.Next();
+        if (_cursor.Match(follow)) {
+            kind = followKind;
+        }
+
+        return new Token(kind, _cursor.Locate(mark));
+    }
+
+    private Token Invalid()
+    {
+        var mark = _cursor.NewMark();
+        var rune = _cursor.NextRune();
+        return Error("invalid-char", $"unexpected character \"{Rune.Escape(rune)}\"", mark);
+    }
+
     private Token Error(string id, string message, Cursor.Mark mark)
     {
         var loc = _cursor.Locate(mark);
@@ -55,6 +93,14 @@ internal sealed class Cursor(Source source)
     public bool IsEmpty => Index >= source.Length;
 
     public char Current => source[Index];
+
+    [MustUseReturnValue]
+    public char Next()
+    {
+        var c = Current;
+        Index += 1;
+        return c;
+    }
 
     [MustUseReturnValue]
     public Rune NextRune()
