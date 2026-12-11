@@ -32,6 +32,27 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void InvalidChars()
+    {
+        AssertLex(
+            "£ 🜁 🐇 \0",
+            tokens: [
+                new Token(TokenKind.Error, new Loc(0, 1)),
+                new Token(TokenKind.Error, new Loc(2, 4)),
+                new Token(TokenKind.Error, new Loc(5, 7)),
+                new Token(TokenKind.Error, new Loc(8, 9)),
+                new Token(TokenKind.End, new Loc(9, 9)),
+            ],
+            problems: [
+                new Problem("invalid-char", "unexpected character \"£\"", new Loc(0, 1)),
+                new Problem("invalid-char", "unexpected character \"🜁\"", new Loc(2, 4)),
+                new Problem("invalid-char", "unexpected character \"🐇\"", new Loc(5, 7)),
+                new Problem("invalid-char", "unexpected character \"\\0\"", new Loc(8, 9)),
+            ]
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();

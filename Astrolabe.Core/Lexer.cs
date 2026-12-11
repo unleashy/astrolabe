@@ -1,4 +1,6 @@
-﻿namespace Astrolabe.Core;
+﻿using System.Text;
+
+namespace Astrolabe.Core;
 
 public sealed class Lexer(Source source, ProblemList problems)
 {
@@ -9,11 +11,12 @@ public sealed class Lexer(Source source, ProblemList problems)
         SkipWhitespace();
 
         if (_cursor.IsEmpty) {
-            var mark = _cursor.NewMark();
-            return new Token(TokenKind.End, _cursor.Locate(mark));
+            return new Token(TokenKind.End, _cursor.Locate(_cursor.NewMark()));
         }
 
-        throw new NotImplementedException();
+        var mark = _cursor.NewMark();
+        var rune = _cursor.NextRune();
+        return Error("invalid-char", $"unexpected character \"{Rune.Escape(rune)}\"", mark);
     }
 
     private void SkipWhitespace()
@@ -33,6 +36,13 @@ public sealed class Lexer(Source source, ProblemList problems)
             }
         }
     }
+
+    private Token Error(string id, string message, Cursor.Mark mark)
+    {
+        var loc = _cursor.Locate(mark);
+        problems.Add(new Problem(id, message, loc));
+        return new Token(TokenKind.Error, loc);
+    }
 }
 
 internal sealed class Cursor(Source source)
@@ -45,6 +55,14 @@ internal sealed class Cursor(Source source)
     public bool IsEmpty => Index >= source.Length;
 
     public char Current => source[Index];
+
+    [MustUseReturnValue]
+    public Rune NextRune()
+    {
+        var rune = Rune.GetRuneAt(source.Body, Index);
+        Index += rune.Utf16SequenceLength;
+        return rune;
+    }
 
     [MustUseReturnValue]
     public bool Match(char c)
