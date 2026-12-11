@@ -16,6 +16,22 @@ public class LexerTests
         AssertLex("\uFEFF", tokens: [new Token(TokenKind.End, new Loc(1, 1))], problems: []);
     }
 
+    [Test]
+    public void Whitespace()
+    {
+        AssertLex(" \r\n\t", tokens: [new Token(TokenKind.End, new Loc(4, 4))], problems: []);
+    }
+
+    [Test]
+    public void Comments()
+    {
+        AssertLex(
+            "//\n// \r //foobar\r\n \n\t///// おはよう🐇 ////",
+            tokens: [new Token(TokenKind.End, new Loc(38, 38))],
+            problems: []
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();
