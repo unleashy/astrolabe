@@ -222,6 +222,45 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void CharClasses()
+    {
+        AssertLex(
+            @"[] [abcd] [A-BC-D] [[\]]",
+            tokens: [
+                new Token(TokenKind.CharClass, new Loc(0, 2)),
+                new Token(TokenKind.CharClass, new Loc(3, 9)),
+                new Token(TokenKind.CharClass, new Loc(10, 18)),
+                new Token(TokenKind.CharClass, new Loc(19, 24), TokenProps.HasEscapes),
+                new Token(TokenKind.End, new Loc(24, 24)),
+            ],
+            problems: []
+        );
+    }
+
+    [Test]
+    public void CharClassErrors()
+    {
+        AssertLex(
+            """
+            [unterminated
+            [\unterminated with escapes
+            [unterminated at eof
+            """,
+            tokens: [
+                new Token(TokenKind.CharClass, new Loc(0, 13), TokenProps.Unterminated),
+                new Token(TokenKind.CharClass, new Loc(14, 41), TokenProps.Unterminated | TokenProps.HasEscapes),
+                new Token(TokenKind.CharClass, new Loc(42, 62), TokenProps.Unterminated),
+                new Token(TokenKind.End, new Loc(62, 62)),
+            ],
+            problems: [
+                new Problem("unterminated-char-class", "unterminated character class", new Loc(0, 13)),
+                new Problem("unterminated-char-class", "unterminated character class", new Loc(14, 41)),
+                new Problem("unterminated-char-class", "unterminated character class", new Loc(42, 62)),
+            ]
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();

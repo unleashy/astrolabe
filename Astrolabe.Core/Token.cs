@@ -9,6 +9,7 @@ public enum TokenKind : byte
 
     Name,
     StringLiteral,
+    CharClass,
 
     KwAny,
     KwClass,

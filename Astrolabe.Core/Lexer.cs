@@ -19,6 +19,7 @@ public sealed class Lexer(Source source, ProblemList problems)
             (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or '_' => Name(),
             '"' => StringLiteral(),
             '`' => RawStringLiteral(),
+            '[' => CharClass(),
 
             '.' => Punctuation(TokenKind.Dot),
             ';' => Punctuation(TokenKind.Semicolon),
@@ -141,6 +142,41 @@ public sealed class Lexer(Source source, ProblemList problems)
         }
 
         return new Token(TokenKind.StringLiteral, _cursor.Locate(mark), props);
+    }
+
+    private Token CharClass()
+    {
+        var mark = _cursor.NewMark();
+        var props = TokenProps.None;
+
+        var open = _cursor.Next();
+        Debug.Assert(open == '[');
+
+        while (true) {
+            _cursor.MatchUntilAny("]\\\r\n");
+
+            if (_cursor.Match(']')) {
+                break;
+            }
+            else if (_cursor.Match('\\') && !_cursor.HasAny("\r\n")) {
+                props |= TokenProps.HasEscapes;
+                _ = _cursor.Next();
+            }
+            else {
+                props |= TokenProps.Unterminated;
+                problems.Add(
+                    new Problem(
+                        "unterminated-char-class",
+                        "unterminated character class",
+                        _cursor.Locate(mark)
+                    )
+                );
+
+                break;
+            }
+        }
+
+        return new Token(TokenKind.CharClass, _cursor.Locate(mark), props);
     }
 
     private Token Punctuation(TokenKind kind)
