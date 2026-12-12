@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Diagnostics;
+using System.Text;
 
 namespace Astrolabe.Core;
 
@@ -16,6 +17,7 @@ public sealed class Lexer(Source source, ProblemList problems)
 
         return _cursor.Current switch {
             (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or '_' => Name(),
+            '"' => StringLiteral(),
 
             '.' => Punctuation(TokenKind.Dot),
             ';' => Punctuation(TokenKind.Semicolon),
@@ -41,10 +43,10 @@ public sealed class Lexer(Source source, ProblemList problems)
         }
 
         while (true) {
-            _ = _cursor.MatchWhileAny(" \t\r\n");
+            _cursor.MatchWhileAny(" \t\r\n");
 
             if (_cursor.Match("//")) {
-                _ = _cursor.MatchUntilAny("\r\n");
+                _cursor.MatchUntilAny("\r\n");
             }
             else {
                 break;
@@ -56,7 +58,7 @@ public sealed class Lexer(Source source, ProblemList problems)
     {
         var mark = _cursor.NewMark();
 
-        _ = _cursor.MatchWhile(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+        _cursor.MatchWhile(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 
         var loc = _cursor.Locate(mark);
         return new Token(KeywordOrNameKind(loc), loc);
@@ -77,6 +79,41 @@ public sealed class Lexer(Source source, ProblemList problems)
             "var"       => TokenKind.KwVar,
             _           => TokenKind.Name,
         };
+    }
+
+    private Token StringLiteral()
+    {
+        var mark = _cursor.NewMark();
+        var props = TokenProps.None;
+
+        var open = _cursor.Next();
+        Debug.Assert(open == '"');
+
+        while (true) {
+            _cursor.MatchUntilAny("\"\\\r\n");
+
+            if (_cursor.Match('"')) {
+                break;
+            }
+            else if (_cursor.Match('\\') && !_cursor.HasAny("\r\n")) {
+                props |= TokenProps.HasEscapes;
+                _ = _cursor.Next();
+            }
+            else {
+                props |= TokenProps.Unterminated;
+                problems.Add(
+                    new Problem(
+                        "unterminated-string",
+                        "unterminated string literal",
+                        _cursor.Locate(mark)
+                    )
+                );
+
+                break;
+            }
+        }
+
+        return new Token(TokenKind.StringLiteral, _cursor.Locate(mark), props);
     }
 
     private Token Punctuation(TokenKind kind)
@@ -140,6 +177,12 @@ internal sealed class Cursor(Source source)
         return rune;
     }
 
+    [Pure]
+    public bool HasAny(scoped ReadOnlySpan<char> chars)
+    {
+        return !IsEmpty && chars.Contains(source[Index]);
+    }
+
     [MustUseReturnValue]
     public bool Match(char c)
     {
@@ -157,20 +200,32 @@ internal sealed class Cursor(Source source)
     }
 
     [MustUseReturnValue]
-    public bool MatchWhile(Predicate<char> predicate)
+    public bool Match(Predicate<char> predicate)
     {
-        var ok = false;
-
-        while (!IsEmpty && predicate(Current)) {
-            Index += 1;
-            ok = true;
-        }
-
+        var ok = !IsEmpty && predicate(Current);
+        if (ok) Index += 1;
         return ok;
     }
 
     [MustUseReturnValue]
-    public bool MatchWhileAny(scoped ReadOnlySpan<char> chars)
+    public char? MatchAny(scoped ReadOnlySpan<char> chars)
+    {
+        if (!IsEmpty && chars.Contains(source[Index])) {
+            return source[Index++];
+        }
+        else {
+            return null;
+        }
+    }
+
+    public void MatchWhile(Predicate<char> predicate)
+    {
+        while (!IsEmpty && predicate(Current)) {
+            Index += 1;
+        }
+    }
+
+    public void MatchWhileAny(scoped ReadOnlySpan<char> chars)
     {
         var end = source[Index ..].IndexOfAnyExcept(chars);
         if (end >= 0) {
@@ -179,12 +234,9 @@ internal sealed class Cursor(Source source)
         else {
             Index = source.Length;
         }
-
-        return end != 0;
     }
 
-    [MustUseReturnValue]
-    public bool MatchUntilAny(scoped ReadOnlySpan<char> chars)
+    public void MatchUntilAny(scoped ReadOnlySpan<char> chars)
     {
         var end = source[Index ..].IndexOfAny(chars);
         if (end >= 0) {
@@ -193,8 +245,6 @@ internal sealed class Cursor(Source source)
         else {
             Index = source.Length;
         }
-
-        return end != 0;
     }
 
     [Pure]

@@ -118,13 +118,75 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void Strings()
+    {
+        AssertLex(
+            """
+            ""
+            "  "
+            " abcd 1234 '+_%$&@! "
+            "§¤£«愛してる🐇"
+            """,
+            tokens: [
+                new Token(TokenKind.StringLiteral, new Loc(0, 2)),
+                new Token(TokenKind.StringLiteral, new Loc(3, 7)),
+                new Token(TokenKind.StringLiteral, new Loc(8, 30)),
+                new Token(TokenKind.StringLiteral, new Loc(31, 43)),
+                new Token(TokenKind.End, new Loc(43, 43)),
+            ],
+            problems: []
+        );
+    }
+
+    [Test]
+    public void StringEscapes()
+    {
+        AssertLex(
+            """
+            "\'\"\\\0\a\b\e\f\n\r\t\v\u1234\x00E7\g\ç"
+            """,
+            tokens: [
+                new Token(TokenKind.StringLiteral, new Loc(0, 42), TokenProps.HasEscapes),
+                new Token(TokenKind.End, new Loc(42, 42)),
+            ],
+            problems: []
+        );
+    }
+
+    [Test]
+    public void StringErrors()
+    {
+        AssertLex(
+            """
+            "unterminated with newline
+            "unterminated with newline escaped\
+            "unterminated \escaped
+            "unterminated at eof
+            """,
+            tokens: [
+                new Token(TokenKind.StringLiteral, new Loc(0, 26), TokenProps.Unterminated),
+                new Token(TokenKind.StringLiteral, new Loc(27, 62), TokenProps.Unterminated),
+                new Token(TokenKind.StringLiteral, new Loc(63, 85), TokenProps.Unterminated | TokenProps.HasEscapes),
+                new Token(TokenKind.StringLiteral, new Loc(86, 106), TokenProps.Unterminated),
+                new Token(TokenKind.End, new Loc(106, 106)),
+            ],
+            problems: [
+                new Problem("unterminated-string", "unterminated string literal", new Loc(0, 26)),
+                new Problem("unterminated-string", "unterminated string literal", new Loc(27, 62)),
+                new Problem("unterminated-string", "unterminated string literal", new Loc(63, 85)),
+                new Problem("unterminated-string", "unterminated string literal", new Loc(86, 106)),
+            ]
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();
         var source = new Source("*", body);
         var sut = new Lexer(source, actualProblems);
 
-        var actualTokens = ToTokenList(sut);
+        var actualTokens = EnumerateTokens(sut).ToArray();
 
         using (Assert.EnterMultipleScope()) {
             Assert.That(actualTokens, Is.EqualTo(tokens));
@@ -132,16 +194,12 @@ public class LexerTests
         }
     }
 
-    private static List<Token> ToTokenList(Lexer lexer)
+    private static IEnumerable<Token> EnumerateTokens(Lexer lexer)
     {
-        var tokens = new List<Token>();
-
         while (true) {
             var token = lexer.Next();
-            tokens.Add(token);
+            yield return token;
             if (token.Kind == TokenKind.End) break;
         }
-
-        return tokens;
     }
 }

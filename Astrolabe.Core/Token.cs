@@ -1,6 +1,6 @@
 ﻿namespace Astrolabe.Core;
 
-public readonly record struct Token(TokenKind Kind, Loc Loc);
+public readonly record struct Token(TokenKind Kind, Loc Loc, TokenProps Props = TokenProps.None);
 
 public enum TokenKind : byte
 {
@@ -8,6 +8,7 @@ public enum TokenKind : byte
     End,
 
     Name,
+    StringLiteral,
 
     KwAny,
     KwClass,
@@ -33,4 +34,12 @@ public enum TokenKind : byte
     Question,
     Equal,
     Arrow,
+}
+
+[Flags]
+public enum TokenProps : byte
+{
+    None = 0,
+    Unterminated = 1 << 0,
+    HasEscapes = 1 << 1,
 }
