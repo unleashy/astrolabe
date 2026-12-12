@@ -78,6 +78,46 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void Names()
+    {
+        AssertLex(
+            "a Bcd E1234_fghijkl _0jJCNJHZxcnQU56789werC_ anyempty var_",
+            tokens: [
+                new Token(TokenKind.Name, new Loc(0, 1)),
+                new Token(TokenKind.Name, new Loc(2, 5)),
+                new Token(TokenKind.Name, new Loc(6, 19)),
+                new Token(TokenKind.Name, new Loc(20, 44)),
+                new Token(TokenKind.Name, new Loc(45, 53)),
+                new Token(TokenKind.Name, new Loc(54, 58)),
+                new Token(TokenKind.End, new Loc(58, 58)),
+            ],
+            problems: []
+        );
+    }
+
+    [Test]
+    public void Keywords()
+    {
+        AssertLex(
+            "any class empty internal lexer namespace public struct using var",
+            tokens: [
+                new Token(TokenKind.KwAny, new Loc(0, 3)),
+                new Token(TokenKind.KwClass, new Loc(4, 9)),
+                new Token(TokenKind.KwEmpty, new Loc(10, 15)),
+                new Token(TokenKind.KwInternal, new Loc(16, 24)),
+                new Token(TokenKind.KwLexer, new Loc(25, 30)),
+                new Token(TokenKind.KwNamespace, new Loc(31, 40)),
+                new Token(TokenKind.KwPublic, new Loc(41, 47)),
+                new Token(TokenKind.KwStruct, new Loc(48, 54)),
+                new Token(TokenKind.KwUsing, new Loc(55, 60)),
+                new Token(TokenKind.KwVar, new Loc(61, 64)),
+                new Token(TokenKind.End, new Loc(64, 64)),
+            ],
+            problems: []
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();

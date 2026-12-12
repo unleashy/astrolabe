@@ -6,6 +6,20 @@ public enum TokenKind : byte
 {
     Error,
     End,
+
+    Name,
+
+    KwAny,
+    KwClass,
+    KwEmpty,
+    KwInternal,
+    KwLexer,
+    KwNamespace,
+    KwPublic,
+    KwStruct,
+    KwUsing,
+    KwVar,
+
     Dot,
     Semicolon,
     BraceOpen,

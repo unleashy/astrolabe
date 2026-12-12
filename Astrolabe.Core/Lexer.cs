@@ -15,6 +15,8 @@ public sealed class Lexer(Source source, ProblemList problems)
         }
 
         return _cursor.Current switch {
+            (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or '_' => Name(),
+
             '.' => Punctuation(TokenKind.Dot),
             ';' => Punctuation(TokenKind.Semicolon),
             '{' => Punctuation(TokenKind.BraceOpen),
@@ -27,7 +29,8 @@ public sealed class Lexer(Source source, ProblemList problems)
             '+' => Punctuation(TokenKind.Plus),
             '?' => Punctuation(TokenKind.Question),
             '=' => Punctuation(TokenKind.Equal, '>', TokenKind.Arrow),
-            _   => Invalid(),
+
+            _ => Invalid(),
         };
     }
 
@@ -47,6 +50,33 @@ public sealed class Lexer(Source source, ProblemList problems)
                 break;
             }
         }
+    }
+
+    private Token Name()
+    {
+        var mark = _cursor.NewMark();
+
+        _ = _cursor.MatchWhile(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+
+        var loc = _cursor.Locate(mark);
+        return new Token(KeywordOrNameKind(loc), loc);
+    }
+
+    private TokenKind KeywordOrNameKind(Loc loc)
+    {
+        return _cursor.Text(loc) switch {
+            "any"       => TokenKind.KwAny,
+            "class"     => TokenKind.KwClass,
+            "empty"     => TokenKind.KwEmpty,
+            "internal"  => TokenKind.KwInternal,
+            "lexer"     => TokenKind.KwLexer,
+            "namespace" => TokenKind.KwNamespace,
+            "public"    => TokenKind.KwPublic,
+            "struct"    => TokenKind.KwStruct,
+            "using"     => TokenKind.KwUsing,
+            "var"       => TokenKind.KwVar,
+            _           => TokenKind.Name,
+        };
     }
 
     private Token Punctuation(TokenKind kind)
@@ -127,6 +157,19 @@ internal sealed class Cursor(Source source)
     }
 
     [MustUseReturnValue]
+    public bool MatchWhile(Predicate<char> predicate)
+    {
+        var ok = false;
+
+        while (!IsEmpty && predicate(Current)) {
+            Index += 1;
+            ok = true;
+        }
+
+        return ok;
+    }
+
+    [MustUseReturnValue]
     public bool MatchWhileAny(scoped ReadOnlySpan<char> chars)
     {
         var end = source[Index ..].IndexOfAnyExcept(chars);
@@ -159,4 +202,7 @@ internal sealed class Cursor(Source source)
 
     [Pure]
     public Loc Locate(Mark mark) => new(mark.Index, Index);
+
+    [Pure]
+    public ReadOnlySpan<char> Text(Loc loc) => source[loc.Start .. loc.End];
 }
