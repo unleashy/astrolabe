@@ -180,6 +180,48 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void RawStrings()
+    {
+        AssertLex(
+            """
+            ``
+            `  `
+            `§¤£«愛してる🐇`
+            `foo"bar'\`
+            `new
+            lines`
+            """,
+            tokens: [
+                new Token(TokenKind.StringLiteral, new Loc(0, 2)),
+                new Token(TokenKind.StringLiteral, new Loc(3, 7)),
+                new Token(TokenKind.StringLiteral, new Loc(8, 20)),
+                new Token(TokenKind.StringLiteral, new Loc(21, 32)),
+                new Token(TokenKind.StringLiteral, new Loc(33, 44)),
+                new Token(TokenKind.End, new Loc(44, 44)),
+            ],
+            problems: []
+        );
+    }
+
+    [Test]
+    public void RawStringErrors()
+    {
+        AssertLex(
+            """
+            `unterminated
+            string
+            """,
+            tokens: [
+                new Token(TokenKind.StringLiteral, new Loc(0, 20), TokenProps.Unterminated),
+                new Token(TokenKind.End, new Loc(20, 20)),
+            ],
+            problems: [
+                new Problem("unterminated-string", "unterminated raw string literal", new Loc(0, 20)),
+            ]
+        );
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();

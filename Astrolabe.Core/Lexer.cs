@@ -18,6 +18,7 @@ public sealed class Lexer(Source source, ProblemList problems)
         return _cursor.Current switch {
             (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or '_' => Name(),
             '"' => StringLiteral(),
+            '`' => RawStringLiteral(),
 
             '.' => Punctuation(TokenKind.Dot),
             ';' => Punctuation(TokenKind.Semicolon),
@@ -111,6 +112,32 @@ public sealed class Lexer(Source source, ProblemList problems)
 
                 break;
             }
+        }
+
+        return new Token(TokenKind.StringLiteral, _cursor.Locate(mark), props);
+    }
+
+    private Token RawStringLiteral()
+    {
+        var mark = _cursor.NewMark();
+        var props = TokenProps.None;
+
+        var open = _cursor.Next();
+        Debug.Assert(open == '`');
+
+        if (_cursor.MatchUntil('`')) {
+            var close = _cursor.Next();
+            Debug.Assert(close == '`');
+        }
+        else {
+            props |= TokenProps.Unterminated;
+            problems.Add(
+                new Problem(
+                    "unterminated-string",
+                    "unterminated raw string literal",
+                    _cursor.Locate(mark)
+                )
+            );
         }
 
         return new Token(TokenKind.StringLiteral, _cursor.Locate(mark), props);
@@ -234,6 +261,19 @@ internal sealed class Cursor(Source source)
         else {
             Index = source.Length;
         }
+    }
+
+    public bool MatchUntil(char c)
+    {
+        var end = source[Index ..].IndexOf(c);
+        if (end >= 0) {
+            Index += end;
+        }
+        else {
+            Index = source.Length;
+        }
+
+        return end != -1;
     }
 
     public void MatchUntilAny(scoped ReadOnlySpan<char> chars)
