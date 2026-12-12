@@ -16,7 +16,7 @@ public sealed class Lexer(Source source, ProblemList problems)
         }
 
         return _cursor.Current switch {
-            (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or '_' => Name(),
+            var c when IsNameStart(c) => Name(),
             '"' => StringLiteral(),
             '`' => RawStringLiteral(),
             '[' => CharClass(),
@@ -60,7 +60,7 @@ public sealed class Lexer(Source source, ProblemList problems)
     {
         var mark = _cursor.NewMark();
 
-        _cursor.MatchWhile(c => char.IsAsciiLetterOrDigit(c) || c == '_');
+        _cursor.MatchWhile(IsNameContinue);
 
         var loc = _cursor.Locate(mark);
         return new Token(KeywordOrNameKind(loc), loc);
@@ -82,6 +82,9 @@ public sealed class Lexer(Source source, ProblemList problems)
             _           => TokenKind.Name,
         };
     }
+
+    private static bool IsNameStart(char c) => char.IsAsciiLetter(c) || c == '_';
+    private static bool IsNameContinue(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
 
     private Token StringLiteral()
     {
@@ -262,25 +265,6 @@ internal sealed class Cursor(Source source)
         return ok;
     }
 
-    [MustUseReturnValue]
-    public bool Match(Predicate<char> predicate)
-    {
-        var ok = !IsEmpty && predicate(Current);
-        if (ok) Index += 1;
-        return ok;
-    }
-
-    [MustUseReturnValue]
-    public char? MatchAny(scoped ReadOnlySpan<char> chars)
-    {
-        if (!IsEmpty && chars.Contains(source[Index])) {
-            return source[Index++];
-        }
-        else {
-            return null;
-        }
-    }
-
     public void MatchWhile(Predicate<char> predicate)
     {
         while (!IsEmpty && predicate(Current)) {
@@ -299,6 +283,7 @@ internal sealed class Cursor(Source source)
         }
     }
 
+    [MustUseReturnValue]
     public bool MatchUntil(char c)
     {
         var end = source[Index ..].IndexOf(c);
