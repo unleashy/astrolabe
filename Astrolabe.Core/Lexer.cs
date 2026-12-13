@@ -214,106 +214,106 @@ public sealed class Lexer(Source source, ProblemList problems)
         problems.Add(new Problem(id, message, loc));
         return new Token(TokenKind.Error, loc);
     }
-}
 
-internal sealed class Cursor(Source source)
-{
-    public readonly record struct Mark(int Index);
-
-    private int Index { get; set; } = 0;
-
-    public bool IsAtStart => Index == 0;
-    public bool IsEmpty => Index >= source.Length;
-
-    public char Current => source[Index];
-
-    [MustUseReturnValue]
-    public char Next()
+    private sealed class Cursor(Source source)
     {
-        var c = Current;
-        Index += 1;
-        return c;
-    }
+        public readonly record struct Mark(int Index);
 
-    [MustUseReturnValue]
-    public Rune NextRune()
-    {
-        var rune = Rune.GetRuneAt(source.Body, Index);
-        Index += rune.Utf16SequenceLength;
-        return rune;
-    }
+        private int Index { get; set; } = 0;
 
-    [Pure]
-    public bool HasAny(scoped ReadOnlySpan<char> chars)
-    {
-        return !IsEmpty && chars.Contains(source[Index]);
-    }
+        public bool IsAtStart => Index == 0;
+        public bool IsEmpty => Index >= source.Length;
 
-    [MustUseReturnValue]
-    public bool Match(char c)
-    {
-        var ok = !IsEmpty && Current == c;
-        if (ok) Index += 1;
-        return ok;
-    }
+        public char Current => source[Index];
 
-    [MustUseReturnValue]
-    public bool Match(scoped ReadOnlySpan<char> s)
-    {
-        var ok = source[Index ..].StartsWith(s);
-        if (ok) Index += s.Length;
-        return ok;
-    }
-
-    public void MatchWhile(Predicate<char> predicate)
-    {
-        while (!IsEmpty && predicate(Current)) {
+        [MustUseReturnValue]
+        public char Next()
+        {
+            var c = Current;
             Index += 1;
+            return c;
         }
+
+        [MustUseReturnValue]
+        public Rune NextRune()
+        {
+            var rune = Rune.GetRuneAt(source.Body, Index);
+            Index += rune.Utf16SequenceLength;
+            return rune;
+        }
+
+        [Pure]
+        public bool HasAny(scoped ReadOnlySpan<char> chars)
+        {
+            return !IsEmpty && chars.Contains(source[Index]);
+        }
+
+        [MustUseReturnValue]
+        public bool Match(char c)
+        {
+            var ok = !IsEmpty && Current == c;
+            if (ok) Index += 1;
+            return ok;
+        }
+
+        [MustUseReturnValue]
+        public bool Match(scoped ReadOnlySpan<char> s)
+        {
+            var ok = source[Index ..].StartsWith(s);
+            if (ok) Index += s.Length;
+            return ok;
+        }
+
+        public void MatchWhile(Predicate<char> predicate)
+        {
+            while (!IsEmpty && predicate(Current)) {
+                Index += 1;
+            }
+        }
+
+        public void MatchWhileAny(scoped ReadOnlySpan<char> chars)
+        {
+            var end = source[Index ..].IndexOfAnyExcept(chars);
+            if (end >= 0) {
+                Index += end;
+            }
+            else {
+                Index = source.Length;
+            }
+        }
+
+        [MustUseReturnValue]
+        public bool MatchUntil(char c)
+        {
+            var end = source[Index ..].IndexOf(c);
+            if (end >= 0) {
+                Index += end;
+            }
+            else {
+                Index = source.Length;
+            }
+
+            return end != -1;
+        }
+
+        public void MatchUntilAny(scoped ReadOnlySpan<char> chars)
+        {
+            var end = source[Index ..].IndexOfAny(chars);
+            if (end >= 0) {
+                Index += end;
+            }
+            else {
+                Index = source.Length;
+            }
+        }
+
+        [Pure]
+        public Mark NewMark() => new(Index);
+
+        [Pure]
+        public Loc Locate(Mark mark) => new(mark.Index, Index);
+
+        [Pure]
+        public ReadOnlySpan<char> Text(Loc loc) => source[loc.Start .. loc.End];
     }
-
-    public void MatchWhileAny(scoped ReadOnlySpan<char> chars)
-    {
-        var end = source[Index ..].IndexOfAnyExcept(chars);
-        if (end >= 0) {
-            Index += end;
-        }
-        else {
-            Index = source.Length;
-        }
-    }
-
-    [MustUseReturnValue]
-    public bool MatchUntil(char c)
-    {
-        var end = source[Index ..].IndexOf(c);
-        if (end >= 0) {
-            Index += end;
-        }
-        else {
-            Index = source.Length;
-        }
-
-        return end != -1;
-    }
-
-    public void MatchUntilAny(scoped ReadOnlySpan<char> chars)
-    {
-        var end = source[Index ..].IndexOfAny(chars);
-        if (end >= 0) {
-            Index += end;
-        }
-        else {
-            Index = source.Length;
-        }
-    }
-
-    [Pure]
-    public Mark NewMark() => new(Index);
-
-    [Pure]
-    public Loc Locate(Mark mark) => new(mark.Index, Index);
-
-    [Pure]
-    public ReadOnlySpan<char> Text(Loc loc) => source[loc.Start .. loc.End];
 }
