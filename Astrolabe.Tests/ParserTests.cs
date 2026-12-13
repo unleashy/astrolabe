@@ -10,6 +10,18 @@ public class ParserTests
         Snapshot.Matches(Parse(""));
     }
 
+    [Test]
+    public void UsingsAndNamespace()
+    {
+        Snapshot.Matches(Parse(
+            """
+            using System;
+            using System.Collections.Generic;
+            namespace Foo.Bar.Bux;
+            """
+        ));
+    }
+
     private static string Parse(string body)
     {
         var source = new Source("*", body);
@@ -19,6 +31,6 @@ public class ParserTests
 
         var ast = sut.Parse();
 
-        return ast.ToDebugString();
+        return ast.ToDebugString() + "\n---\n" + string.Join('\n', problems);
     }
 }

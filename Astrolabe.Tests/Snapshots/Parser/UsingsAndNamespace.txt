@@ -1,0 +1,11 @@
+﻿@ Root (location: 0..70)
+├── Declarations: (count: 0)
+├── Namespace:
+│   @ NamespaceDirective (location: 48..70)
+│   └── QualifiedNameLoc: 58..69
+└── Usings: (count: 2)
+    ├── @ UsingDirective (location: 0..13)
+    │   └── QualifiedNameLoc: 6..12
+    └── @ UsingDirective (location: 14..47)
+        └── QualifiedNameLoc: 20..46
+---
