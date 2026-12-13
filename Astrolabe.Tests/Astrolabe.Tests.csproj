@@ -21,4 +21,8 @@
 
     <ProjectReference Include="..\Astrolabe.Core\Astrolabe.Core.csproj"/>
   </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Mismatches\Parser\" />
+  </ItemGroup>
 </Project>
