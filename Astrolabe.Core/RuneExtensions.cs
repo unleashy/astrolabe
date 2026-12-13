@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Astrolabe.Core;
 
-internal static class RuneExtensions
+public static class RuneExtensions
 {
     extension (Rune self)
     {
