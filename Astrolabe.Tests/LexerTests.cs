@@ -261,6 +261,85 @@ public class LexerTests
         );
     }
 
+    [Test]
+    public void CSharpType()
+    {
+        var problems = new ProblemList();
+        var source = new Source("*", "(System.Immutable.ImmutableArray<(Func<float, float>, float[,])>)");
+        var sut = new Lexer(source, problems);
+
+        var token = sut.NextCSharpType();
+        var end = sut.Next();
+
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(1, 64))));
+            Assert.That(end, Is.EqualTo(new Token(TokenKind.End, new Loc(65, 65))));
+            Assert.That(problems, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void CSharpBlock()
+    {
+        var problems = new ProblemList();
+        var source = new Source(
+            "*",
+            """"
+            {
+                foreach (var foo in bar) {
+                    foo.Bar("}{");
+                }
+                /* { */
+                var evil =
+                    """
+                    mw{ahaha}ha // }
+                    """;
+            }
+            """"
+        );
+        var sut = new Lexer(source, problems);
+
+        var token = sut.NextCSharpBlock();
+        var end = sut.Next();
+
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(1, 139))));
+            Assert.That(end, Is.EqualTo(new Token(TokenKind.End, new Loc(140, 140))));
+            Assert.That(problems, Is.Empty);
+        }
+    }
+
+    [Test]
+    public void CSharpExpr()
+    {
+        var problems = new ProblemList();
+        var source = new Source(
+            "*",
+            """"
+            Foobar<int[,,]>(() => {
+                foreach (var foo in bar) {
+                    foo.Bar("}{");
+                }
+                /* { */
+                var evil =
+                    """
+                    mw{ahaha}ha // }
+                    """;
+            }, 1234);
+            """"
+        );
+        var sut = new Lexer(source, problems);
+
+        var token = sut.NextCSharpExpr();
+        var end = sut.Next();
+
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(1, 169))));
+            Assert.That(end, Is.EqualTo(new Token(TokenKind.End, new Loc(170, 170))));
+            Assert.That(problems, Is.Empty);
+        }
+    }
+
     private static void AssertLex(string body, Token[] tokens, ProblemList problems)
     {
         var actualProblems = new ProblemList();

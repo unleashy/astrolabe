@@ -1,5 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Astrolabe.Core;
 
@@ -36,6 +38,66 @@ public sealed class Lexer(Source source, ProblemList problems)
 
             _ => Invalid(),
         };
+    }
+
+    public Token? NextCSharpType()
+    {
+        var depth = 0;
+        var mark = _cursor.NewMark();
+
+        foreach (var token in SyntaxFactory.ParseTokens(source.Body[mark.Index ..])) {
+            if (token.IsKind(SyntaxKind.OpenParenToken)) {
+                ++depth;
+            }
+            else if (token.IsKind(SyntaxKind.CloseParenToken) && --depth <= 0) {
+                var loc = new Loc(mark.Index + 1, mark.Index + token.SpanStart);
+                _cursor.AdvanceTo(loc.End + 1);
+                return new Token(TokenKind.CSharp, loc);
+            }
+        }
+
+        return null;
+    }
+
+    public Token? NextCSharpBlock()
+    {
+        var depth = 0;
+        var mark = _cursor.NewMark();
+
+        foreach (var token in SyntaxFactory.ParseTokens(source.Body[mark.Index ..])) {
+            if (token.IsKind(SyntaxKind.OpenBraceToken)) {
+                ++depth;
+            }
+            else if (token.IsKind(SyntaxKind.CloseBraceToken) && --depth <= 0) {
+                var loc = new Loc(mark.Index + 1, mark.Index + token.SpanStart);
+                _cursor.AdvanceTo(loc.End + 1);
+                return new Token(TokenKind.CSharp, loc);
+            }
+        }
+
+        return null;
+    }
+
+    public Token? NextCSharpExpr()
+    {
+        var depth = 0;
+        var mark = _cursor.NewMark();
+
+        foreach (var token in SyntaxFactory.ParseTokens(source.Body[mark.Index ..])) {
+            if (token.IsKind(SyntaxKind.OpenBraceToken)) {
+                ++depth;
+            }
+            else if (token.IsKind(SyntaxKind.CloseBraceToken)) {
+                --depth;
+            }
+            else if (token.IsKind(SyntaxKind.SemicolonToken) && depth <= 0) {
+                var loc = new Loc(mark.Index + 1, mark.Index + token.SpanStart);
+                _cursor.AdvanceTo(loc.End + 1);
+                return new Token(TokenKind.CSharp, loc);
+            }
+        }
+
+        return null;
     }
 
     private void SkipWhitespace()
@@ -315,5 +377,11 @@ public sealed class Lexer(Source source, ProblemList problems)
 
         [Pure]
         public ReadOnlySpan<char> Text(Loc loc) => source[loc.Start .. loc.End];
+
+        public void AdvanceTo(int index)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(index, Index);
+            Index = index;
+        }
     }
 }

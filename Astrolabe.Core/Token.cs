@@ -10,6 +10,7 @@ public enum TokenKind : byte
     Name,
     StringLiteral,
     CharClass,
+    CSharp,
 
     KwAny,
     KwClass,
