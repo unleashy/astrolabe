@@ -1,0 +1,92 @@
+Root
+  UsingDirective* NamespaceDirective? Declaration* end
+
+UsingDirective
+  `using` QualifiedName `;`
+
+NamespaceDirective
+  `namespace` QualifiedName `;`
+
+QualifiedName
+  name (`.` name)*
+
+Declaration
+  Accessibility? `lexer` DeclarationKind? Name `(` generic-content `)` `{` Member* `}`
+
+Accessibility
+  `public`
+  `internal`
+
+DeclarationKind
+  `class`
+  `struct`
+
+Member
+  Definition
+  Rule
+
+Definition
+  `var` Name `=` Expr `;`
+
+Rule
+  Expr `{` generic-content `}`
+  Expr `=>` generic-content `;`
+
+Expr
+  OneOf
+
+OneOf
+  OneOf `|` Concat
+  Concat
+
+Concat
+  Quantified+
+
+Quantified
+  Except Quantifier?
+
+Quantifier
+  `*`
+  `+`
+  `?`
+
+Except
+  `!`? Primary
+
+Primary
+  `(` Expr `)`
+  string-literal
+  char-class
+  name
+  `any`
+  `empty`
+
+name
+  [A-Za-z_] [A-Za-z0-9_]*
+
+string-literal
+  `"` string-char* `"`
+  "`" raw-string-char* "`"
+
+string-char
+  [^"\\\r\n]
+  `\` ["'0abefnrtv]
+  `\x` hex{1,4}
+  `\u` hex{4}
+  `\U` hex{8}
+
+hex
+  [A-Fa-f0-9]
+
+raw-string-char
+  [^`]
+
+char-class
+  `[` char-range* `]`
+
+char-range
+  char-range-char (`-` char-range-char)?
+
+char-range-char
+  [^\]\\\r\n]
+  `\` [^\r\n]
