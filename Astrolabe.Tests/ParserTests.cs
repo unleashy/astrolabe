@@ -22,12 +22,28 @@ public class ParserTests
         ));
     }
 
+    [Test]
+    public void EmptyDeclarations()
+    {
+        Snapshot.Matches(Parse(
+            """
+            lexer Foo(int) {}
+            public lexer Bar(T) {}
+            internal lexer Bux(List<int>) {}
+            lexer struct Bunny(Pyon) {}
+            lexer class Fool(Wah.Cho.Ki) {}
+            public lexer class Xyz(Abc) {}
+            internal lexer struct ___(___) {}
+            """
+        ));
+    }
+
     private static string Parse(string body)
     {
         var source = new Source("*", body);
         var problems = new ProblemList();
         var lexer = new Lexer(source, problems);
-        var sut = new Parser(lexer, problems);
+        var sut = new Parser(source, lexer, problems);
 
         var ast = sut.Parse();
 

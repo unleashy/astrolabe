@@ -31,7 +31,8 @@ public static class Snapshot
     private static void CreateSnapshot(string input, string snapName, string mismatchPath)
     {
         if (File.Exists(mismatchPath)) {
-            Assert.Fail($"[Snapshot] No verified snapshot for {snapName}");
+            WriteSnapshot(mismatchPath, input);
+            Assert.Fail($"[Snapshot] No verified snapshot for {snapName}; replaced in Mismatches");
         }
         else {
             WriteSnapshot(mismatchPath, input);

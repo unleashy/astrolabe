@@ -2,6 +2,7 @@
 ├── Declarations: (count: 1)
 │   └── @ Declaration (location: 0..0)
 │       ├── Accessibility: Public
+│       ├── DeclType: "Token"
 │       ├── Kind: ∅
 │       ├── Members: (count: 2)
 │       │   ├── @ Definition (location: 0..0)
@@ -13,8 +14,8 @@
 │       │   └── @ Rule (location: 0..0)
 │       │       ├── Action:
 │       │       │   @ RuleAction (location: 0..0)
-│       │       │   ├── ActionLoc: 0..0
-│       │       │   └── IsExpression: False
+│       │       │   ├── ActionCode: "new Token(123)"
+│       │       │   └── IsExpression: True
 │       │       └── Expr:
 │       │           @ OneOf (location: 0..0)
 │       │           └── Exprs: (count: 2)
@@ -23,15 +24,14 @@
 │       │               └── @ LiteralString (location: 0..0)
 │       │                   ├── Content: "foobar"
 │       │                   └── ContentLoc: 0..0
-│       ├── Name:
-│       │   @ Name (location: 0..0)
-│       │   └── Value: "foobar"
-│       └── TypeLoc: 0..0
+│       └── Name:
+│           @ Name (location: 0..0)
+│           └── Value: "foobar"
 ├── Namespace: ∅
 └── Usings: (count: 3)
     ├── @ UsingDirective (location: 0..0)
-    │   └── QualifiedNameLoc: 0..0
+    │   └── QualifiedName: "A"
     ├── @ UsingDirective (location: 0..0)
-    │   └── QualifiedNameLoc: 0..0
+    │   └── QualifiedName: "Foo.Bar"
     └── @ UsingDirective (location: 0..0)
-        └── QualifiedNameLoc: 0..0
+        └── QualifiedName: "System.Bunny.Bread"

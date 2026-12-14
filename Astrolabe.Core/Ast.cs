@@ -21,12 +21,12 @@ public sealed record Root : Ast
 
 public sealed record UsingDirective : Ast
 {
-    public required Loc QualifiedNameLoc { get; init; }
+    public required string QualifiedName { get; init; }
 }
 
 public sealed record NamespaceDirective : Ast
 {
-    public required Loc QualifiedNameLoc { get; init; }
+    public required string QualifiedName { get; init; }
 }
 
 public sealed record Declaration : Ast
@@ -34,7 +34,7 @@ public sealed record Declaration : Ast
     public Accessibility? Accessibility { get; init; }
     public DeclarationKind? Kind { get; init; }
     public required Name Name { get; init; }
-    public required Loc TypeLoc { get; init; }
+    public required string DeclType { get; init; }
     public required ImmutableArray<Member> Members { get; init; }
 }
 
@@ -68,7 +68,7 @@ public closed record Member : Ast
 public sealed record RuleAction : Ast
 {
     public required bool IsExpression { get; init; }
-    public required Loc ActionLoc { get; init; }
+    public required string ActionCode { get; init; }
 }
 
 public closed record Expr : Ast

@@ -2,10 +2,10 @@
 ├── Declarations: (count: 0)
 ├── Namespace:
 │   @ NamespaceDirective (location: 48..70)
-│   └── QualifiedNameLoc: 58..69
+│   └── QualifiedName: "Foo.Bar.Bux"
 └── Usings: (count: 2)
     ├── @ UsingDirective (location: 0..13)
-    │   └── QualifiedNameLoc: 6..12
+    │   └── QualifiedName: "System"
     └── @ UsingDirective (location: 14..47)
-        └── QualifiedNameLoc: 20..46
+        └── QualifiedName: "System.Collections.Generic"
 ---

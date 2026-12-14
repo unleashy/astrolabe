@@ -10,15 +10,15 @@ public class AstPrinterTests
         var loc = new Loc(0, 0);
         var sut = new Root {
             Usings = [
-                new UsingDirective { QualifiedNameLoc = loc, Loc = loc },
-                new UsingDirective { QualifiedNameLoc = loc, Loc = loc },
-                new UsingDirective { QualifiedNameLoc = loc, Loc = loc },
+                new UsingDirective { QualifiedName = "A", Loc = loc },
+                new UsingDirective { QualifiedName = "Foo.Bar", Loc = loc },
+                new UsingDirective { QualifiedName = "System.Bunny.Bread", Loc = loc },
             ],
             Declarations = [
                 new Declaration {
                     Accessibility = Accessibility.Public,
                     Name = new Name { Value = "foobar", Loc = loc },
-                    TypeLoc = loc,
+                    DeclType = "Token",
                     Members = [
                         new Member.Definition {
                             Name = new Name { Value = "bunny", Loc = loc },
@@ -38,8 +38,8 @@ public class AstPrinterTests
                                 Loc = loc,
                             },
                             Action = new RuleAction {
-                                IsExpression = false,
-                                ActionLoc = loc,
+                                IsExpression = true,
+                                ActionCode = "new Token(123)",
                                 Loc = loc,
                             },
                             Loc = loc,

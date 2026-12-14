@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Mismatches\AstPrinter\" />
     <Folder Include="Mismatches\Parser\" />
   </ItemGroup>
 </Project>

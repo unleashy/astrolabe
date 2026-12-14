@@ -1,0 +1,61 @@
+﻿@ Root (location: 0..198)
+├── Declarations: (count: 7)
+│   ├── @ Declaration (location: 0..17)
+│   │   ├── Accessibility: ∅
+│   │   ├── DeclType: "int"
+│   │   ├── Kind: ∅
+│   │   ├── Members: (count: 0)
+│   │   └── Name:
+│   │       @ Name (location: 6..9)
+│   │       └── Value: "Foo"
+│   ├── @ Declaration (location: 18..40)
+│   │   ├── Accessibility: Public
+│   │   ├── DeclType: "T"
+│   │   ├── Kind: ∅
+│   │   ├── Members: (count: 0)
+│   │   └── Name:
+│   │       @ Name (location: 31..34)
+│   │       └── Value: "Bar"
+│   ├── @ Declaration (location: 41..73)
+│   │   ├── Accessibility: Internal
+│   │   ├── DeclType: "List<int>"
+│   │   ├── Kind: ∅
+│   │   ├── Members: (count: 0)
+│   │   └── Name:
+│   │       @ Name (location: 56..59)
+│   │       └── Value: "Bux"
+│   ├── @ Declaration (location: 74..101)
+│   │   ├── Accessibility: ∅
+│   │   ├── DeclType: "Pyon"
+│   │   ├── Kind: Struct
+│   │   ├── Members: (count: 0)
+│   │   └── Name:
+│   │       @ Name (location: 87..92)
+│   │       └── Value: "Bunny"
+│   ├── @ Declaration (location: 102..133)
+│   │   ├── Accessibility: ∅
+│   │   ├── DeclType: "Wah.Cho.Ki"
+│   │   ├── Kind: Class
+│   │   ├── Members: (count: 0)
+│   │   └── Name:
+│   │       @ Name (location: 114..118)
+│   │       └── Value: "Fool"
+│   ├── @ Declaration (location: 134..164)
+│   │   ├── Accessibility: Public
+│   │   ├── DeclType: "Abc"
+│   │   ├── Kind: Class
+│   │   ├── Members: (count: 0)
+│   │   └── Name:
+│   │       @ Name (location: 153..156)
+│   │       └── Value: "Xyz"
+│   └── @ Declaration (location: 165..198)
+│       ├── Accessibility: Internal
+│       ├── DeclType: "___"
+│       ├── Kind: Struct
+│       ├── Members: (count: 0)
+│       └── Name:
+│           @ Name (location: 187..190)
+│           └── Value: "___"
+├── Namespace: ∅
+└── Usings: (count: 0)
+---
