@@ -9,7 +9,7 @@ public abstract record Ast
 
 public sealed record Name : Ast
 {
-    public required int Id { get; init; }
+    public required string Value { get; init; }
 }
 
 public sealed record Root : Ast
@@ -101,7 +101,7 @@ public closed record Expr : Ast
 
     public sealed record NameRef : Expr
     {
-        public required int Id { get; init; }
+        public required string Value { get; init; }
     }
 
     public sealed record LiteralString : Expr

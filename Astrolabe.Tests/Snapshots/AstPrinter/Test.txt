@@ -1,0 +1,37 @@
+﻿@ Root (location: 0..0)
+├── Declarations: (count: 1)
+│   └── @ Declaration (location: 0..0)
+│       ├── Accessibility: Public
+│       ├── Kind: ∅
+│       ├── Members: (count: 2)
+│       │   ├── @ Definition (location: 0..0)
+│       │   │   ├── Expr:
+│       │   │   │   @ Any (location: 0..0)
+│       │   │   └── Name:
+│       │   │       @ Name (location: 0..0)
+│       │   │       └── Value: "bunny"
+│       │   └── @ Rule (location: 0..0)
+│       │       ├── Action:
+│       │       │   @ RuleAction (location: 0..0)
+│       │       │   ├── ActionLoc: 0..0
+│       │       │   └── IsExpression: False
+│       │       └── Expr:
+│       │           @ OneOf (location: 0..0)
+│       │           └── Exprs: (count: 2)
+│       │               ├── @ NameRef (location: 0..0)
+│       │               │   └── Value: "bunny"
+│       │               └── @ LiteralString (location: 0..0)
+│       │                   ├── Content: "foobar"
+│       │                   └── ContentLoc: 0..0
+│       ├── Name:
+│       │   @ Name (location: 0..0)
+│       │   └── Value: "foobar"
+│       └── TypeLoc: 0..0
+├── Namespace: ∅
+└── Usings: (count: 3)
+    ├── @ UsingDirective (location: 0..0)
+    │   └── QualifiedNameLoc: 0..0
+    ├── @ UsingDirective (location: 0..0)
+    │   └── QualifiedNameLoc: 0..0
+    └── @ UsingDirective (location: 0..0)
+        └── QualifiedNameLoc: 0..0
