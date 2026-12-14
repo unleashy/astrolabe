@@ -268,12 +268,14 @@ public class LexerTests
         var source = new Source("*", "(System.Immutable.ImmutableArray<(Func<float, float>, float[,])>)");
         var sut = new Lexer(source, problems);
 
+        var open = sut.Next();
         var token = sut.NextCSharpType();
-        var end = sut.Next();
+        var close = sut.Next();
 
         using (Assert.EnterMultipleScope()) {
+            Assert.That(open, Is.EqualTo(new Token(TokenKind.ParenOpen, new Loc(0, 1))));
             Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(1, 64))));
-            Assert.That(end, Is.EqualTo(new Token(TokenKind.End, new Loc(65, 65))));
+            Assert.That(close, Is.EqualTo(new Token(TokenKind.ParenClose, new Loc(64, 65))));
             Assert.That(problems, Is.Empty);
         }
     }
@@ -299,12 +301,14 @@ public class LexerTests
         );
         var sut = new Lexer(source, problems);
 
+        var open = sut.Next();
         var token = sut.NextCSharpBlock();
-        var end = sut.Next();
+        var close = sut.Next();
 
         using (Assert.EnterMultipleScope()) {
+            Assert.That(open, Is.EqualTo(new Token(TokenKind.BraceOpen, new Loc(0, 1))));
             Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(1, 139))));
-            Assert.That(end, Is.EqualTo(new Token(TokenKind.End, new Loc(140, 140))));
+            Assert.That(close, Is.EqualTo(new Token(TokenKind.BraceClose, new Loc(139, 140))));
             Assert.That(problems, Is.Empty);
         }
     }
@@ -331,11 +335,11 @@ public class LexerTests
         var sut = new Lexer(source, problems);
 
         var token = sut.NextCSharpExpr();
-        var end = sut.Next();
+        var semi = sut.Next();
 
         using (Assert.EnterMultipleScope()) {
-            Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(1, 169))));
-            Assert.That(end, Is.EqualTo(new Token(TokenKind.End, new Loc(170, 170))));
+            Assert.That(token, Is.EqualTo(new Token(TokenKind.CSharp, new Loc(0, 169))));
+            Assert.That(semi, Is.EqualTo(new Token(TokenKind.Semicolon, new Loc(169, 170))));
             Assert.That(problems, Is.Empty);
         }
     }

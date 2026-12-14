@@ -42,7 +42,7 @@ public sealed class Lexer(Source source, ProblemList problems)
 
     public Token? NextCSharpType()
     {
-        var depth = 0;
+        var depth = 1;
         var mark = _cursor.NewMark();
 
         foreach (var token in SyntaxFactory.ParseTokens(source.Body[mark.Index ..])) {
@@ -50,8 +50,8 @@ public sealed class Lexer(Source source, ProblemList problems)
                 ++depth;
             }
             else if (token.IsKind(SyntaxKind.CloseParenToken) && --depth <= 0) {
-                var loc = new Loc(mark.Index + 1, mark.Index + token.SpanStart);
-                _cursor.AdvanceTo(loc.End + 1);
+                var loc = new Loc(mark.Index, mark.Index + token.SpanStart);
+                _cursor.AdvanceTo(loc.End);
                 return new Token(TokenKind.CSharp, loc);
             }
         }
@@ -61,7 +61,7 @@ public sealed class Lexer(Source source, ProblemList problems)
 
     public Token? NextCSharpBlock()
     {
-        var depth = 0;
+        var depth = 1;
         var mark = _cursor.NewMark();
 
         foreach (var token in SyntaxFactory.ParseTokens(source.Body[mark.Index ..])) {
@@ -69,8 +69,8 @@ public sealed class Lexer(Source source, ProblemList problems)
                 ++depth;
             }
             else if (token.IsKind(SyntaxKind.CloseBraceToken) && --depth <= 0) {
-                var loc = new Loc(mark.Index + 1, mark.Index + token.SpanStart);
-                _cursor.AdvanceTo(loc.End + 1);
+                var loc = new Loc(mark.Index, mark.Index + token.SpanStart);
+                _cursor.AdvanceTo(loc.End);
                 return new Token(TokenKind.CSharp, loc);
             }
         }
@@ -91,8 +91,8 @@ public sealed class Lexer(Source source, ProblemList problems)
                 --depth;
             }
             else if (token.IsKind(SyntaxKind.SemicolonToken) && depth <= 0) {
-                var loc = new Loc(mark.Index + 1, mark.Index + token.SpanStart);
-                _cursor.AdvanceTo(loc.End + 1);
+                var loc = new Loc(mark.Index, mark.Index + token.SpanStart);
+                _cursor.AdvanceTo(loc.End);
                 return new Token(TokenKind.CSharp, loc);
             }
         }
