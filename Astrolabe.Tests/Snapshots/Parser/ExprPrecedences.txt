@@ -1,0 +1,30 @@
+﻿@ OneOf (location: 0..18)
+└── Exprs: (count: 2)
+    ├── @ Concat (location: 0..12)
+    │   └── Exprs: (count: 2)
+    │       ├── @ Quantified (location: 0..2)
+    │       │   ├── Expr:
+    │       │   │   @ NameRef (location: 0..1)
+    │       │   │   └── Value: "x"
+    │       │   └── Quantifier: OneOrMore
+    │       └── @ Except (location: 3..12)
+    │           └── Expr:
+    │               @ Group (location: 4..12)
+    │               └── Expr:
+    │                   @ OneOf (location: 0..11)
+    │                   └── Exprs: (count: 2)
+    │                       ├── @ Quantified (location: 5..7)
+    │                       │   ├── Expr:
+    │                       │   │   @ NameRef (location: 5..6)
+    │                       │   │   └── Value: "a"
+    │                       │   └── Quantifier: ZeroOrOne
+    │                       └── @ NameRef (location: 10..11)
+    │                           └── Value: "b"
+    └── @ Quantified (location: 15..18)
+        ├── Expr:
+        │   @ Except (location: 15..17)
+        │   └── Expr:
+        │       @ NameRef (location: 16..17)
+        │       └── Value: "y"
+        └── Quantifier: ZeroOrMore
+---

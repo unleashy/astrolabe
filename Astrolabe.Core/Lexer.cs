@@ -164,7 +164,7 @@ public sealed class Lexer(Source source, ProblemList problems)
             }
             else if (_cursor.Match('\\') && !_cursor.HasAny("\r\n")) {
                 props |= TokenProps.HasEscapes;
-                _ = _cursor.Next();
+                if (!_cursor.IsEmpty) _ = _cursor.Next();
             }
             else {
                 props |= TokenProps.Unterminated;
@@ -225,7 +225,7 @@ public sealed class Lexer(Source source, ProblemList problems)
             }
             else if (_cursor.Match('\\') && !_cursor.HasAny("\r\n")) {
                 props |= TokenProps.HasEscapes;
-                _ = _cursor.Next();
+                if (!_cursor.IsEmpty) _ = _cursor.Next();
             }
             else {
                 props |= TokenProps.Unterminated;

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Astrolabe.Core;
@@ -71,6 +72,12 @@ public static class AstPrinter
 
                 case IEnumerable<Ast> children: {
                     PrintChildren(indent, children, name, pointer, continuation);
+                    break;
+                }
+
+                case IEnumerable values: {
+                    var e = values.Cast<object?>();
+                    AppendLine(indent, $"{pointer}{name}: [{string.Join(", ", e)}]");
                     break;
                 }
 

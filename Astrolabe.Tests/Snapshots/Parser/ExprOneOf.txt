@@ -1,0 +1,16 @@
+﻿@ OneOf (location: 0..5)
+└── Exprs: (count: 2)
+    ├── @ NameRef (location: 0..1)
+    │   └── Value: "x"
+    └── @ NameRef (location: 4..5)
+        └── Value: "y"
+---
+@ OneOf (location: 0..9)
+└── Exprs: (count: 3)
+    ├── @ NameRef (location: 0..1)
+    │   └── Value: "a"
+    ├── @ NameRef (location: 4..5)
+    │   └── Value: "b"
+    └── @ NameRef (location: 8..9)
+        └── Value: "c"
+---

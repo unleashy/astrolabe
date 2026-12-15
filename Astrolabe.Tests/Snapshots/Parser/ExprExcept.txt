@@ -1,0 +1,5 @@
+﻿@ Except (location: 0..2)
+└── Expr:
+    @ NameRef (location: 1..2)
+    └── Value: "x"
+---

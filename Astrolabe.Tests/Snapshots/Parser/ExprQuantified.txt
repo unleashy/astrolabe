@@ -1,0 +1,15 @@
+﻿@ Quantified (location: 0..4)
+├── Expr:
+│   @ Any (location: 0..3)
+└── Quantifier: ZeroOrMore
+---
+@ Quantified (location: 0..4)
+├── Expr:
+│   @ Any (location: 0..3)
+└── Quantifier: OneOrMore
+---
+@ Quantified (location: 0..4)
+├── Expr:
+│   @ Any (location: 0..3)
+└── Quantifier: ZeroOrOne
+---

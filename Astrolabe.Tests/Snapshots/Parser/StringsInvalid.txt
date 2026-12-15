@@ -1,0 +1,15 @@
+﻿@ LiteralString (location: 1..26)
+├── Content: "��G���xyz"
+└── ContentLoc: 2..25
+---
+@ LiteralString (location: 1..12)
+├── Content: "foo�bar "
+└── ContentLoc: 2..12
+---
+Problem { Id = invalid-escape, Message = invalid escape sequence '\q', Loc = 2..4 }
+Problem { Id = invalid-escape, Message = invalid escape sequence '\x', Loc = 4..6 }
+Problem { Id = invalid-escape, Message = invalid escape sequence '\uA', Loc = 7..10 }
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\U0011FFFF', Loc = 10..20 }
+Problem { Id = invalid-escape, Message = invalid escape sequence '\U', Loc = 20..22 }
+Problem { Id = unterminated-string, Message = unterminated string literal, Loc = 1..12 }
+Problem { Id = invalid-escape, Message = invalid escape sequence '\ ', Loc = 5..7 }

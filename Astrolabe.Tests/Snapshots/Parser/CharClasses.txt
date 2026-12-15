@@ -1,0 +1,32 @@
+﻿@ CharClass (location: 0..2)
+├── ContentLoc: 1..1
+└── Ranges: []
+---
+@ CharClass (location: 0..8)
+├── ContentLoc: 1..7
+└── Ranges: [a, b, c, d, e, f]
+---
+@ CharClass (location: 0..9)
+├── ContentLoc: 1..8
+└── Ranges: [a-z, 0-9, _]
+---
+@ CharClass (location: 0..7)
+├── ContentLoc: 1..6
+└── Ranges: [-, @-z, -]
+---
+@ CharClass (location: 0..38)
+├── ContentLoc: 1..37
+└── Ranges: [', ", \\, \0, \a, \b, \e, \f, \n, \r, \t, \v,  , c-q, g, -, z]
+---
+@ CharClass (location: 0..31)
+├── ContentLoc: 1..30
+└── Ranges: [\t, A, A, 鮭, \n, g]
+---
+@ CharClass (location: 0..22)
+├── ContentLoc: 1..21
+└── Ranges: [\t, A, \\-n]
+---
+@ CharClass (location: 0..42)
+├── ContentLoc: 1..41
+└── Ranges: [A, \uFFFF, 𐀀, 😀]
+---

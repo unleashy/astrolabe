@@ -1,0 +1,31 @@
+﻿@ LiteralString (location: 1..3)
+├── Content: ""
+└── ContentLoc: 2..2
+---
+@ LiteralString (location: 1..23)
+├── Content: " abcd 1234 '+_%$&@! "
+└── ContentLoc: 2..22
+---
+@ LiteralString (location: 1..13)
+├── Content: "§¤£«愛してる🐇"
+└── ContentLoc: 2..12
+---
+@ LiteralString (location: 1..27)
+├── Content: "'\"\\\0\a\b\e\f\n\r\t\v"
+└── ContentLoc: 2..26
+---
+@ LiteralString (location: 1..42)
+├── Content: "\tAAA鮭\ng Í CD\r"
+└── ContentLoc: 2..41
+---
+@ LiteralString (location: 1..35)
+├── Content: "\tA\\n�F�"
+└── ContentLoc: 2..34
+---
+@ LiteralString (location: 1..53)
+├── Content: "A\uFFFF𐀀😀�"
+└── ContentLoc: 2..52
+---
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\uDFFF', Loc = 21..27 }
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\uD800', Loc = 28..34 }
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\U0000D800', Loc = 42..52 }

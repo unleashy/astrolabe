@@ -119,6 +119,8 @@ public closed record Expr : Ast
     public sealed record Empty : Expr;
 
     public sealed record Any : Expr;
+
+    public sealed record Missing : Expr;
 }
 
 public enum Quantifier

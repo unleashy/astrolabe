@@ -1,0 +1,34 @@
+﻿@ Root (location: 0..86)
+├── Declarations: (count: 1)
+│   └── @ Declaration (location: 0..86)
+│       ├── Accessibility: ∅
+│       ├── DeclType: "Pyon"
+│       ├── Kind: ∅
+│       ├── Members: (count: 3)
+│       │   ├── @ Definition (location: 24..34)
+│       │   │   ├── Expr:
+│       │   │   │   @ NameRef (location: 32..33)
+│       │   │   │   └── Value: "y"
+│       │   │   └── Name:
+│       │   │       @ Name (location: 28..29)
+│       │   │       └── Value: "x"
+│       │   ├── @ Rule (location: 39..61)
+│       │   │   ├── Action:
+│       │   │   │   @ RuleAction (location: 45..61)
+│       │   │   │   ├── ActionCode: " return null; "
+│       │   │   │   └── IsExpression: False
+│       │   │   └── Expr:
+│       │   │       @ Empty (location: 39..44)
+│       │   └── @ Rule (location: 66..84)
+│       │       ├── Action:
+│       │       │   @ RuleAction (location: 70..84)
+│       │       │   ├── ActionCode: " new Pyon()"
+│       │       │   └── IsExpression: True
+│       │       └── Expr:
+│       │           @ Any (location: 66..69)
+│       └── Name:
+│           @ Name (location: 6..11)
+│           └── Value: "Bunny"
+├── Namespace: ∅
+└── Usings: (count: 0)
+---

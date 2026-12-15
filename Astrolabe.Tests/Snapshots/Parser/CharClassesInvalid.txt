@@ -1,0 +1,19 @@
+﻿@ CharClass (location: 0..25)
+├── ContentLoc: 1..24
+└── Ranges: [q, �, G, �, �, �, x, y, z]
+---
+@ CharClass (location: 0..11)
+├── ContentLoc: 1..11
+└── Ranges: [f, o, o,  , b, a, r,  , �]
+---
+@ CharClass (location: 0..14)
+├── ContentLoc: 1..13
+└── Ranges: [�, �]
+---
+Problem { Id = invalid-escape, Message = invalid escape sequence '\x', Loc = 3..5 }
+Problem { Id = invalid-escape, Message = invalid escape sequence '\uA', Loc = 6..9 }
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\U0011FFFF', Loc = 9..19 }
+Problem { Id = invalid-escape, Message = invalid escape sequence '\U', Loc = 19..21 }
+Problem { Id = unterminated-char-class, Message = unterminated character class, Loc = 0..11 }
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\uD800', Loc = 1..7 }
+Problem { Id = invalid-escape, Message = invalid Unicode character escape '\uDFFF', Loc = 7..13 }

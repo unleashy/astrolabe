@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Globalization;
 using System.Text;
 using CommunityToolkit.HighPerformance.Buffers;
 
@@ -168,9 +169,422 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
         var open = _cursor.Expect(TokenKind.BraceOpen);
         var array = new AstArrayBuilder<Member>();
 
+        while (_cursor.HasAny(MemberStartKinds)) {
+            array.Add(ParseMember());
+        }
+
         var close = _cursor.Expect(TokenKind.BraceClose);
 
         return (array.Finish(), Loc.Join(open.Loc, close.Loc));
+    }
+
+    private static TokenKind[] MemberStartKinds => [
+        TokenKind.KwVar,
+        ..QuantifiedStartKinds,
+    ];
+
+    private Member ParseMember()
+    {
+        if (_cursor.Has(TokenKind.KwVar)) {
+            return ParseDefinition();
+        }
+        else {
+            return ParseRule();
+        }
+    }
+
+    private Member.Definition ParseDefinition()
+    {
+        var kwVar = _cursor.Expect(TokenKind.KwVar);
+        var name = ParseName();
+        _ = _cursor.Expect(TokenKind.Equal);
+        var expr = ParseExpr();
+        var semicolon = _cursor.Expect(TokenKind.Semicolon);
+
+        return new Member.Definition {
+            Name = name,
+            Expr = expr,
+            Loc = Loc.Join(kwVar.Loc, semicolon.Loc),
+        };
+    }
+
+    private Member.Rule ParseRule()
+    {
+        var expr = ParseExpr();
+        var action = ParseRuleAction();
+
+        return new Member.Rule {
+            Expr = expr,
+            Action = action,
+            Loc = Loc.Join(expr.Loc, action.Loc),
+        };
+    }
+
+    private RuleAction ParseRuleAction()
+    {
+        if (_cursor.Match(TokenKind.BraceOpen) is {} open) {
+            var content = _cursor.NextCSharpBlock();
+            var close = _cursor.Expect(TokenKind.BraceClose);
+
+            if (string.IsNullOrEmpty(content?.Trim())) {
+                problems.Add(
+                    new Problem(
+                        "unterminated-action-block",
+                        "unterminated action block",
+                        Loc.Join(open.Loc, close.Loc)
+                    )
+                );
+            }
+
+            return new RuleAction {
+                ActionCode = content ?? "",
+                IsExpression = false,
+                Loc = Loc.Join(open.Loc, close.Loc),
+            };
+        }
+        else if (_cursor.Match(TokenKind.Arrow) is {} arrow) {
+            var content = _cursor.NextCSharpExpr();
+            var close = _cursor.Expect(TokenKind.Semicolon);
+
+            if (string.IsNullOrEmpty(content?.Trim())) {
+                problems.Add(
+                    new Problem(
+                        "unterminated-action-expr",
+                        "unterminated action expression",
+                        Loc.Join(arrow.Loc, close.Loc)
+                    )
+                );
+            }
+
+            return new RuleAction {
+                ActionCode = content ?? "",
+                IsExpression = true,
+                Loc = Loc.Join(arrow.Loc, close.Loc),
+            };
+        }
+        else {
+            problems.Add(
+                new Problem(
+                    "missing-action",
+                    "expected an action after rule expression",
+                    _cursor.Current.Loc
+                )
+            );
+
+            return new RuleAction {
+                ActionCode = "",
+                IsExpression = false,
+                Loc = _cursor.Current.Loc,
+            };
+        }
+    }
+
+    public Expr ParseExpr()
+    {
+        return ParseOneOf();
+    }
+
+    private Expr ParseOneOf()
+    {
+        var array = new AstArrayBuilder<Expr>(ParseConcat());
+
+        while (_cursor.Match(TokenKind.Pipe) is not null) {
+            array.Add(ParseConcat());
+        }
+
+        var (exprs, loc) = array.FinishWithLoc();
+        if (exprs.Length == 1) return exprs[0];
+
+        return new Expr.OneOf {
+            Exprs = exprs,
+            Loc = loc,
+        };
+    }
+
+    private Expr ParseConcat()
+    {
+        var array = new AstArrayBuilder<Expr>(ParseQuantified());
+
+        while (_cursor.HasAny(QuantifiedStartKinds)) {
+            array.Add(ParseQuantified());
+        }
+
+        var (exprs, loc) = array.FinishWithLoc();
+        if (exprs.Length == 1) return exprs[0];
+
+        return new Expr.Concat {
+            Exprs = exprs,
+            Loc = loc,
+        };
+    }
+
+    private static ReadOnlySpan<TokenKind> QuantifiedStartKinds => [
+        TokenKind.Bang,
+        TokenKind.ParenOpen,
+        TokenKind.Name,
+        TokenKind.StringLiteral,
+        TokenKind.CharClass,
+        TokenKind.KwAny,
+        TokenKind.KwEmpty,
+    ];
+
+    private Expr ParseQuantified()
+    {
+        var expr = ParseExcept();
+        Quantifier? quantifier = _cursor.Current.Kind switch {
+            TokenKind.Star     => Quantifier.ZeroOrMore,
+            TokenKind.Plus     => Quantifier.OneOrMore,
+            TokenKind.Question => Quantifier.ZeroOrOne,
+            _ => null,
+        };
+
+        if (quantifier is {} q) {
+            var op = _cursor.Next();
+            return new Expr.Quantified {
+                Expr = expr,
+                Quantifier = q,
+                Loc = Loc.Join(expr.Loc, op.Loc),
+            };
+        }
+        else {
+            return expr;
+        }
+    }
+
+    private Expr ParseExcept()
+    {
+        if (_cursor.Match(TokenKind.Bang) is {} op) {
+            var expr = ParsePrimary();
+            return new Expr.Except {
+                Expr = expr,
+                Loc = Loc.Join(op.Loc, expr.Loc),
+            };
+        }
+        else {
+            return ParsePrimary();
+        }
+    }
+
+    private Expr ParsePrimary()
+    {
+        var token = _cursor.Next();
+        switch (token.Kind) {
+            case TokenKind.KwAny: return new Expr.Any { Loc = token.Loc };
+            case TokenKind.KwEmpty: return new Expr.Empty { Loc = token.Loc };
+
+            case TokenKind.Name: {
+                return new Expr.NameRef {
+                    Value = StringPool.Shared.GetOrAdd(_cursor.Text(token.Loc)),
+                    Loc = token.Loc,
+                };
+            }
+
+            case TokenKind.StringLiteral: return ParseString(token);
+            case TokenKind.CharClass: return ParseCharClass(token);
+
+            case TokenKind.ParenOpen: {
+                var expr = ParseExpr();
+                var close = _cursor.Expect(TokenKind.ParenClose);
+                return new Expr.Group {
+                    Expr = expr,
+                    Loc = Loc.Join(token.Loc, close.Loc),
+                };
+            }
+
+            default: {
+                problems.Add(new Problem("expected-expr", "expected an expression", token.Loc));
+                return new Expr.Missing { Loc = token.Loc };
+            }
+        }
+    }
+
+    private Expr.LiteralString ParseString(Token token)
+    {
+        // ReSharper disable once WithExpressionModifiesAllMembers
+        var contentLoc =
+            token.Props.HasFlag(TokenProps.Unterminated)
+                ? token.Loc with { Start = token.Loc.Start + 1 }
+                : token.Loc with { Start = token.Loc.Start + 1, End = token.Loc.End - 1 };
+
+        var content =
+            token.Props.HasFlag(TokenProps.HasEscapes)
+                ? Unescape(_cursor.Text(contentLoc), contentLoc)
+                : _cursor.Text(contentLoc).ToString();
+
+        return new Expr.LiteralString {
+            Content = content,
+            ContentLoc = contentLoc,
+            Loc = token.Loc,
+        };
+    }
+
+    private Expr.CharClass ParseCharClass(Token token)
+    {
+        // ReSharper disable once WithExpressionModifiesAllMembers
+        var contentLoc =
+            token.Props.HasFlag(TokenProps.Unterminated)
+                ? token.Loc with { Start = token.Loc.Start + 1 }
+                : token.Loc with { Start = token.Loc.Start + 1, End = token.Loc.End - 1 };
+
+        var ranges = ParseCharClassRange(_cursor.Text(contentLoc), contentLoc);
+
+        return new Expr.CharClass {
+            Ranges = ranges,
+            ContentLoc = contentLoc,
+            Loc = token.Loc,
+        };
+    }
+
+    private ImmutableArray<RuneRange> ParseCharClassRange(ReadOnlySpan<char> str, Loc loc)
+    {
+        var array = ImmutableArray.CreateBuilder<RuneRange>();
+
+        while (!str.IsEmpty) {
+            var rune = ParseCharClassItem(ref str, loc);
+
+            if (str.Length > 1 && str[0] == '-') {
+                // range
+                str = str[1 ..];
+                var rune2 = ParseCharClassItem(ref str, loc);
+                array.Add(new RuneRange(rune, rune2));
+            }
+            else {
+                // singleton
+                array.Add(new RuneRange(rune, rune));
+            }
+        }
+
+        return array.DrainToImmutable();
+    }
+
+    private Rune ParseCharClassItem(scoped ref ReadOnlySpan<char> str, Loc loc)
+    {
+        if (str[0] == '\\') {
+            str = str[1 ..];
+            return UnescapeSingle(ref str, loc, allowAny: true);
+        }
+        else {
+            _ = Rune.DecodeFromUtf16(str, out var rune, out var len);
+            str = str[len ..];
+
+            return rune;
+        }
+    }
+
+    private string Unescape(ReadOnlySpan<char> str, Loc loc)
+    {
+        var sb = new StringBuilder(str.Length / 2);
+
+        while (str.IndexOf('\\') is var unescapedPrefix and not -1) {
+            sb.Append(str[.. unescapedPrefix]);
+            str = str[(unescapedPrefix + 1) ..];
+
+            if (str.IsEmpty) break;
+            sb.Append(UnescapeSingle(ref str, loc));
+        }
+
+        sb.Append(str);
+        return sb.ToString();
+    }
+
+    private Rune UnescapeSingle(scoped ref ReadOnlySpan<char> str, Loc loc, bool allowAny = false)
+    {
+        _ = Rune.DecodeFromUtf16(str, out var escape, out var escapeLen);
+        str = str[escapeLen ..];
+        switch (escape.Value) {
+            case '\'': return new Rune('\'');
+            case '"':  return new Rune('"');
+            case '\\': return new Rune('\\');
+            case '0':  return new Rune('\0');
+            case 'a':  return new Rune('\a');
+            case 'b':  return new Rune('\b');
+            case 'e':  return new Rune('\e');
+            case 'f':  return new Rune('\f');
+            case 'n':  return new Rune('\n');
+            case 'r':  return new Rune('\r');
+            case 't':  return new Rune('\t');
+            case 'v':  return new Rune('\v');
+
+            case 'x': return UnescapeUnicode(ref str, loc, digitCount: Math.Min(4, str.Length), allowPartial: true);
+            case 'u': return UnescapeUnicode(ref str, loc, digitCount: 4);
+            case 'U': return UnescapeUnicode(ref str, loc, digitCount: 8);
+
+            default: {
+                if (allowAny) {
+                    return escape;
+                }
+                else {
+                    InvalidEscape(str, loc, escapeLen: 1 + escapeLen);
+                    return Rune.ReplacementChar;
+                }
+            }
+        }
+    }
+
+    private Rune UnescapeUnicode(
+        scoped ref ReadOnlySpan<char> str,
+        Loc loc,
+        int digitCount,
+        bool allowPartial = false
+    )
+    {
+        if (!allowPartial && str.Length < digitCount) {
+            InvalidEscape(str, loc, escapeLen: 2);
+            return Rune.ReplacementChar;
+        }
+
+        var hex = str[.. digitCount];
+        var ok = int.TryParsePartial(
+            hex,
+            NumberStyles.AllowHexSpecifier,
+            CultureInfo.InvariantCulture,
+            out var result,
+            out var length
+        );
+
+        if (ok && (allowPartial || length == digitCount)) {
+            if (Rune.TryCreate(result, out var rune)) {
+                str = str[length ..];
+                return rune;
+            }
+            else {
+                InvalidUnicodeEscape(str, loc, escapeLen: 2 + length);
+            }
+        }
+        else {
+            InvalidEscape(str, loc, escapeLen: 2 + length);
+        }
+
+        str = str[length ..];
+        return Rune.ReplacementChar;
+    }
+
+    private void InvalidEscape(scoped ReadOnlySpan<char> str, Loc loc, int escapeLen)
+    {
+        var start = loc.Start + (loc.Length - (str.Length + 2));
+        var escapeLoc = new Loc(start, start + escapeLen);
+        var escape = _cursor.Text(escapeLoc);
+        problems.Add(
+            new Problem(
+                "invalid-escape",
+                $"invalid escape sequence '{escape}'",
+                escapeLoc
+            )
+        );
+    }
+
+    private void InvalidUnicodeEscape(scoped ReadOnlySpan<char> str, Loc loc, int escapeLen)
+    {
+        var start = loc.Start + (loc.Length - (str.Length + 2));
+        var escapeLoc = new Loc(start, start + escapeLen);
+        var escape = _cursor.Text(escapeLoc);
+        problems.Add(
+            new Problem(
+                "invalid-escape",
+                $"invalid Unicode character escape '{escape}'",
+                escapeLoc
+            )
+        );
     }
 
     private sealed class Cursor(Source source, Lexer lexer, ProblemList problems)
@@ -286,8 +700,19 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
     private sealed class AstArrayBuilder<T>
         where T : Ast
     {
-        private readonly ImmutableArray<T>.Builder _array = ImmutableArray.CreateBuilder<T>();
+        private readonly ImmutableArray<T>.Builder _array;
         private Loc _loc = default;
+
+        public AstArrayBuilder()
+        {
+            _array = ImmutableArray.CreateBuilder<T>();
+        }
+
+        public AstArrayBuilder(T initialElement)
+        {
+            _array = ImmutableArray.CreateBuilder<T>(1);
+            Add(initialElement);
+        }
 
         public void Add(in T value)
         {
@@ -298,6 +723,11 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
         public ImmutableArray<T> Finish()
         {
             return _array.DrainToImmutable();
+        }
+
+        public (ImmutableArray<T>, Loc) FinishWithLoc()
+        {
+            return (_array.DrainToImmutable(), _loc);
         }
     }
 }

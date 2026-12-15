@@ -7,4 +7,10 @@ namespace Astrolabe.Core;
 /// </summary>
 /// <param name="Min"></param>
 /// <param name="Max"></param>
-public readonly record struct RuneRange(Rune Min, Rune Max);
+public readonly record struct RuneRange(Rune Min, Rune Max)
+{
+    public override string ToString()
+    {
+        return Min == Max ? Rune.Escape(Min) : $"{Rune.Escape(Min)}-{Rune.Escape(Max)}";
+    }
+}
