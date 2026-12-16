@@ -1,9 +1,23 @@
 ﻿using System.CommandLine;
+using Astrolabe.Core;
 
 var (maybeOptions, exitCode) = ParseCli(args);
-if (maybeOptions is not {} options) return exitCode;
+if (maybeOptions is not var (input, output)) return exitCode;
 
-Console.WriteLine(options);
+var problems = new ProblemList();
+var source = new Source(input.ToString(), File.ReadAllText(input.FullName));
+var parser = new Parser(source, new Lexer(source, problems), problems);
+
+_ = parser.Parse();
+
+if (problems.Count > 0) {
+    foreach (var problem in problems) {
+        var humanLoc = problem.Loc.Humanise(source);
+        Console.Error.WriteLine($"error({humanLoc}): {problem.Message} [{problem.Id}]");
+    }
+
+    return 1;
+}
 
 return 0;
 

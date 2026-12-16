@@ -7,4 +7,6 @@ public sealed record Source(string Name, string Body)
     public ReadOnlySpan<char> this[Range range] => Body.AsSpan(range);
 
     public int Length => Body.Length;
+
+    public override string ToString() => $"Source({Name.Escape()}, {Body.Escape()})";
 }

@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 
 namespace Astrolabe.Core;
 
@@ -28,4 +29,10 @@ public static class StringExtensions
             .EnumerateRunes()
             .Select(rune => rune == new Rune('"') ? "\\\"" : Rune.Escape(rune))
             .JoinToString(separator: "", prefix: "\"", suffix: "\"");
+
+    [Pure]
+    public static int LengthInGraphemeClusters(this string self) {
+        var si = new StringInfo(self);
+        return si.LengthInTextElements;
+    }
 }
