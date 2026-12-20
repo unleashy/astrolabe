@@ -7,6 +7,17 @@ public static class RuneExtensions
 {
     extension (Rune self)
     {
+        public static Rune MinValue => new(0);
+        public static Rune MaxValue => new(0x10FFFF);
+
+        [Pure]
+        public Rune Successor() =>
+            self.Value == 0xD7FF ? new Rune(0xE000) : new Rune(self.Value + 1);
+
+        [Pure]
+        public Rune Predecessor() =>
+            self.Value == 0xE000 ? new Rune(0xD7FF) : new Rune(self.Value - 1);
+
         [Pure]
         public static bool IsGraphical(Rune rune) =>
             Rune.GetUnicodeCategory(rune) switch {
