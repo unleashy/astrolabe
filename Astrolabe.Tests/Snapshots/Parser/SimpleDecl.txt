@@ -15,14 +15,14 @@
 │       │   ├── @ Rule (location: 39..61)
 │       │   │   ├── Action:
 │       │   │   │   @ RuleAction (location: 45..61)
-│       │   │   │   ├── ActionCode: " return null; "
+│       │   │   │   ├── ActionCode: "return null;"
 │       │   │   │   └── IsExpression: False
 │       │   │   └── Expr:
 │       │   │       @ Empty (location: 39..44)
 │       │   └── @ Rule (location: 66..84)
 │       │       ├── Action:
 │       │       │   @ RuleAction (location: 70..84)
-│       │       │   ├── ActionCode: " new Pyon()"
+│       │       │   ├── ActionCode: "new Pyon()"
 │       │       │   └── IsExpression: True
 │       │       └── Expr:
 │       │           @ Any (location: 66..69)

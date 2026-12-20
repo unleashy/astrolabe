@@ -221,10 +221,10 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
     private RuleAction ParseRuleAction()
     {
         if (_cursor.Match(TokenKind.BraceOpen) is {} open) {
-            var content = _cursor.NextCSharpBlock();
+            var content = _cursor.NextCSharpBlock()?.Trim();
             var close = _cursor.Expect(TokenKind.BraceClose);
 
-            if (string.IsNullOrEmpty(content?.Trim())) {
+            if (string.IsNullOrEmpty(content)) {
                 problems.Add(
                     new Problem(
                         "unterminated-action-block",
@@ -241,10 +241,10 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
             };
         }
         else if (_cursor.Match(TokenKind.Arrow) is {} arrow) {
-            var content = _cursor.NextCSharpExpr();
+            var content = _cursor.NextCSharpExpr()?.Trim();
             var close = _cursor.Expect(TokenKind.Semicolon);
 
-            if (string.IsNullOrEmpty(content?.Trim())) {
+            if (string.IsNullOrEmpty(content)) {
                 problems.Add(
                     new Problem(
                         "unterminated-action-expr",
