@@ -1,7 +1,4 @@
-﻿using System.Collections.Immutable;
-using System.Text;
-
-namespace Astrolabe.Core;
+﻿namespace Astrolabe.Core;
 
 public sealed class Re : IEquatable<Re>, IComparable<Re>
 {

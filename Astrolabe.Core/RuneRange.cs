@@ -1,6 +1,4 @@
-﻿using System.Text;
-
-namespace Astrolabe.Core;
+﻿namespace Astrolabe.Core;
 
 /// <summary>
 /// A range of <see cref="Rune"/>s. Both <see cref="Min"/> and <see cref="Max"/> are inclusive.

@@ -1,6 +1,4 @@
-﻿using System.Collections.Immutable;
-
-namespace Astrolabe.Core;
+﻿namespace Astrolabe.Core;
 
 public abstract record Ast
 {

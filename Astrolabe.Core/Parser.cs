@@ -1,6 +1,4 @@
-﻿using System.Collections.Immutable;
-using System.Globalization;
-using System.Text;
+﻿using System.Globalization;
 using CommunityToolkit.HighPerformance.Buffers;
 
 namespace Astrolabe.Core;
@@ -369,7 +367,7 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
     {
         var token = _cursor.Next();
         switch (token.Kind) {
-            case TokenKind.KwAny: return new Expr.Any { Loc = token.Loc };
+            case TokenKind.KwAny:   return new Expr.Any { Loc = token.Loc };
             case TokenKind.KwEmpty: return new Expr.Empty { Loc = token.Loc };
 
             case TokenKind.Name: {

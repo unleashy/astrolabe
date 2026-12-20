@@ -1,9 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
-using System.Text;
-
-namespace Astrolabe.Core;
+﻿namespace Astrolabe.Core;
 
 /// <summary>
 /// An immutable, ordered set of disjoint <see cref="RuneRange">RuneRanges</see>.
@@ -65,7 +60,7 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
     [Pure]
     public RuneSet Invert()
     {
-        if (IsEmpty) return RuneSet.Full;
+        if (IsEmpty) return Full;
 
         // initial capacity is 2 because of the MinValue and MaxValue "outer" bounds, plus
         // the set's length, each range of which is inverted
