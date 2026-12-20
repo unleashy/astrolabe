@@ -57,6 +57,8 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
 
     public bool IsEmpty => _set.IsEmpty;
 
+    public int Length => _set.Length;
+
     /// <summary>
     /// Creates a <see cref="RuneSet"/> containing all runes not in the current set.
     /// </summary>
@@ -65,7 +67,10 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
     {
         if (IsEmpty) return RuneSet.Full;
 
-        var inverted = ImmutableArray.CreateBuilder<RuneRange>();
+        // initial capacity is 2 because of the MinValue and MaxValue "outer" bounds, plus
+        // the set's length, each range of which is inverted
+        // in certain cases this allocates more memory than needed but it's okay
+        var inverted = ImmutableArray.CreateBuilder<RuneRange>(initialCapacity: 2 + _set.Length);
 
         var min = _set[0].Min;
         if (Rune.MinValue < min) {
