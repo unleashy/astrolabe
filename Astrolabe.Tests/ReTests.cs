@@ -1,4 +1,5 @@
-﻿using Astrolabe.Core;
+﻿using System.Text;
+using Astrolabe.Core;
 
 namespace Astrolabe.Tests;
 
@@ -44,6 +45,15 @@ public class ReTests
     }
 
     [Test]
+    public void SetSingletonIsLiteral()
+    {
+        Assert.That(
+            Re.Set(RuneSet.Create(RuneRange.Create(0x1F407))),
+            Is.EqualTo(Re.Literal("🐇"))
+        );
+    }
+
+    [Test]
     public void RepeatMayBeEmpty()
     {
         Assert.That(Re.Repeat(Re.Set(Digits)).MayBeEmpty, Is.True);
@@ -83,6 +93,35 @@ public class ReTests
     public void NegateSetIsInversion()
     {
         Assert.That(Re.Negate(Re.Set(RuneSet.Full)), Is.EqualTo(Re.Set(RuneSet.Empty)));
+    }
+
+    [Test]
+    public void NegateSingletonLiteralIsInversion()
+    {
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(
+                Re.Negate(Re.Literal("a")),
+                Is.EqualTo(
+                    Re.Set(
+                        RuneSet.Create(
+                            RuneRange.Create('\0', 'a' - 1),
+                            RuneRange.Create('a' + 1, 0x10FFFF)
+                        )
+                    )
+                )
+            );
+            Assert.That(
+                Re.Negate(Re.Literal("\U0001F407")),
+                Is.EqualTo(
+                    Re.Set(
+                        RuneSet.Create(
+                            RuneRange.Create('\0', 0x0001F407 - 1),
+                            RuneRange.Create(0x0001F407 + 1, 0x10FFFF)
+                        )
+                    )
+                )
+            );
+        }
     }
 
     [Test]
@@ -175,7 +214,8 @@ public class ReTests
             Is.EqualTo(
                 Re.Concat([
                     Re.Literal("abc"),
-                    Re.Set(RuneSet.Create([..Digits, ..Alpha])),
+                    Re.Set(Alpha),
+                    Re.Set(Digits),
                     Re.Literal("123456"),
                 ])
             )
@@ -241,6 +281,33 @@ public class ReTests
                 Re.OneOf([
                     Re.Empty,
                     Re.Set(RuneSet.Create([..Digits, ..Alpha])),
+                ])
+            )
+        );
+    }
+
+    [Test]
+    public void OneOfMergesSingletonLiterals()
+    {
+        Assert.That(
+            Re.OneOf([
+                Re.Empty,
+                Re.Set(Alpha),
+                Re.Literal("1"),
+                Re.Literal("🐇"),
+                Re.Literal("1🐇"),
+            ]),
+            Is.EqualTo(
+                Re.OneOf([
+                    Re.Empty,
+                    Re.Literal("1🐇"),
+                    Re.Set(
+                        RuneSet.Create([
+                            RuneRange.Create('1'),
+                            RuneRange.Create(Rune.GetRuneAt("🐇", 0)),
+                            ..Alpha,
+                        ])
+                    ),
                 ])
             )
         );

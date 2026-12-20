@@ -2,46 +2,60 @@
 
 public static class EnumerableExtensions
 {
-    public static IEnumerable<T> AggregateWhile<T>(
-        this IEnumerable<T> source,
-        Func<T, T, T?> aggregator
-    )
-        where T : struct
+    extension<T>(IEnumerable<T> source)
     {
-        using var e = source.GetEnumerator();
+        public string JoinToString(string separator, string prefix, string suffix)
+        {
+            var s = new StringBuilder(prefix.Length + suffix.Length);
 
-        if (!e.MoveNext()) {
-            yield break;
+            s
+                .Append(prefix)
+                .AppendJoin(separator, source)
+                .Append(suffix);
+
+            return s.ToString();
         }
 
-        var last = e.Current;
+        public IEnumerable<(T Left, T Right)> Pairwise()
+        {
+            using var e = source.GetEnumerator();
 
-        while (e.MoveNext()) {
-            var current = e.Current;
-            if (aggregator(last, current) is {} ok) {
-                last = ok;
-            }
-            else {
-                yield return last;
-                last = current;
+            if (e.MoveNext()) {
+                var left = e.Current;
+
+                while (e.MoveNext()) {
+                    var right = e.Current;
+                    yield return (left, right);
+                    left = right;
+                }
             }
         }
-
-        yield return last;
     }
 
-    public static IEnumerable<(T Left, T Right)> Pairwise<T>(this IEnumerable<T> source)
+    extension<T>(IEnumerable<T> source) where T : struct
     {
-        using var e = source.GetEnumerator();
+        public IEnumerable<T> AggregateWhile(Func<T, T, T?> aggregator)
+        {
+            using var e = source.GetEnumerator();
 
-        if (e.MoveNext()) {
-            var left = e.Current;
+            if (!e.MoveNext()) {
+                yield break;
+            }
+
+            var last = e.Current;
 
             while (e.MoveNext()) {
-                var right = e.Current;
-                yield return (left, right);
-                left = right;
+                var current = e.Current;
+                if (aggregator(last, current) is {} ok) {
+                    last = ok;
+                }
+                else {
+                    yield return last;
+                    last = current;
+                }
             }
+
+            yield return last;
         }
     }
 }

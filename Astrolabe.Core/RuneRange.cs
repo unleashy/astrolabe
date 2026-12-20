@@ -7,12 +7,19 @@
 /// <param name="Max">The upper bound of the range.</param>
 public readonly record struct RuneRange(Rune Min, Rune Max) : IComparable<RuneRange>
 {
+    public static RuneRange Create(int singleton) => Create(new Rune(singleton));
+    public static RuneRange Create(Rune singleton) => new(singleton, singleton);
     public static RuneRange Create(int min, int max) => new(new Rune(min), new Rune(max));
 
     /// <summary>
     /// Returns true if <see cref="Min"/> is greater than <see cref="Max"/>.
     /// </summary>
     public bool IsEmpty => Min > Max;
+
+    /// <summary>
+    /// Returns true if this range contains a single rune.
+    /// </summary>
+    public bool IsSingleton => Min == Max;
 
     /// <summary>
     /// Returns true if the ranges share any runes, and false otherwise. Empty ranges never overlap.

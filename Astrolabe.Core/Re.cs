@@ -59,7 +59,18 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
 
     public static Re Literal(string literal) => literal.Length == 0 ? Empty : new Re(literal);
 
-    public static Re Set(RuneSet set) => set.IsEmpty ? Zero : new Re(set);
+    public static Re Set(RuneSet set)
+    {
+        if (set.IsEmpty) {
+            return Zero;
+        }
+        else if (set.TryGetSingleton() is {} rune) {
+            return Literal(rune.ToString());
+        }
+        else {
+            return new Re(set);
+        }
+    }
 
     public static Re Repeat(Re term) =>
         term._kind switch {
@@ -71,6 +82,8 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
 
     public static Re Negate(Re term) =>
         term._kind switch {
+            Kind.Literal when term._literal.TrySingletonRune() is {} rune =>
+                Set(RuneSet.Create(RuneRange.Create(rune)).Invert()),
             Kind.Set    => Set(term._set.Invert()),
             Kind.Negate => term._terms[0],
             _           => new Re(Kind.Negate, term, mayBeEmpty: !term.MayBeEmpty),
@@ -215,6 +228,11 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
 
                 case Kind.Set: {
                     ranges.AddRange(term._set);
+                    return true;
+                }
+
+                case Kind.Literal when term._literal.TrySingletonRune() is {} rune: {
+                    ranges.AddRange(RuneRange.Create(rune));
                     return true;
                 }
 

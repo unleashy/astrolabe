@@ -54,6 +54,16 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
 
     public int Length => _set.Length;
 
+    public Rune? TryGetSingleton()
+    {
+        if (_set is [{ IsSingleton: true } _]) {
+            return _set[0].Min;
+        }
+        else {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Creates a <see cref="RuneSet"/> containing all runes not in the current set.
     /// </summary>
