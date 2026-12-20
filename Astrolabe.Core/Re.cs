@@ -178,9 +178,8 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
                 case Kind.Repeat:
                 case Kind.Negate:
                 case Kind.Concat:
-                case Kind.OneOf: {
+                case Kind.OneOf:
                     break;
-                }
             }
         }
 

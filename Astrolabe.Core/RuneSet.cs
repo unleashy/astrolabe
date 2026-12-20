@@ -32,7 +32,7 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
     }
 
     /// <summary>
-    /// Creates a <see cref="RuneSet"/> by merging all overlapping ranges. Empty ranges are dropped.
+    /// Creates a <see cref="RuneSet"/> by merging all contiguous ranges. Empty ranges are dropped.
     /// </summary>
     public static RuneSet CreateMerging(params IEnumerable<RuneRange> ranges) =>
         new(

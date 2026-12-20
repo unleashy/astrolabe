@@ -24,7 +24,7 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
 
     private ImmutableArray<UsingDirective> ParseUsings()
     {
-        var array = new AstArrayBuilder<UsingDirective>();
+        var array = new AstArrayBuilder<UsingDirective>(_cursor.Current.Loc);
 
         while (_cursor.Has(TokenKind.KwUsing)) {
             array.Add(ParseUsing());
@@ -78,7 +78,7 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
 
     private ImmutableArray<Declaration> ParseDeclarations()
     {
-        var array = new AstArrayBuilder<Declaration>();
+        var array = new AstArrayBuilder<Declaration>(_cursor.Current.Loc);
 
         while (_cursor.HasAny(TokenKind.KwLexer, TokenKind.KwPublic, TokenKind.KwInternal)) {
             array.Add(ParseDeclaration());
@@ -165,7 +165,7 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
     private (ImmutableArray<Member>, Loc) ParseMembers()
     {
         var open = _cursor.Expect(TokenKind.BraceOpen);
-        var array = new AstArrayBuilder<Member>();
+        var array = new AstArrayBuilder<Member>(_cursor.Current.Loc);
 
         while (_cursor.HasAny(MemberStartKinds)) {
             array.Add(ParseMember());
@@ -701,14 +701,16 @@ public sealed class Parser(Source source, Lexer lexer, ProblemList problems)
         private readonly ImmutableArray<T>.Builder _array;
         private Loc _loc = default;
 
-        public AstArrayBuilder()
+        public AstArrayBuilder(Loc initialLoc)
         {
             _array = ImmutableArray.CreateBuilder<T>();
+            _loc = initialLoc;
         }
 
         public AstArrayBuilder(T initialElement)
         {
             _array = ImmutableArray.CreateBuilder<T>(1);
+            _loc = initialElement.Loc;
             Add(initialElement);
         }
 

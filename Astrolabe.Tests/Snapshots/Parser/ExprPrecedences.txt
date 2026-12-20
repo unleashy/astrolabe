@@ -11,7 +11,7 @@
     │           └── Expr:
     │               @ Group (location: 4..12)
     │               └── Expr:
-    │                   @ OneOf (location: 0..11)
+    │                   @ OneOf (location: 5..11)
     │                   └── Exprs: (count: 2)
     │                       ├── @ Quantified (location: 5..7)
     │                       │   ├── Expr:

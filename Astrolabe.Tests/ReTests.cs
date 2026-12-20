@@ -8,18 +8,23 @@ public class ReTests
     private static readonly RuneSet Alpha = RuneSet.Create(RuneRange.Create('a', 'z'));
     private static readonly RuneSet Digits = RuneSet.Create(RuneRange.Create('0', '9'));
 
+    #region Zero
     [Test]
     public void ZeroCannotBeEmpty()
     {
         Assert.That(Re.Zero.MayBeEmpty, Is.False);
     }
+    #endregion Zero
 
+    #region Empty
     [Test]
     public void EmptyMayBeEmpty()
     {
         Assert.That(Re.Empty.MayBeEmpty, Is.True);
     }
+    #endregion Empty
 
+    #region Literal
     [Test]
     public void LiteralCannotBeEmpty()
     {
@@ -31,7 +36,9 @@ public class ReTests
     {
         Assert.That(Re.Literal(""), Is.EqualTo(Re.Empty));
     }
+    #endregion Literal
 
+    #region Set
     [Test]
     public void SetCannotBeEmpty()
     {
@@ -52,7 +59,9 @@ public class ReTests
             Is.EqualTo(Re.Literal("🐇"))
         );
     }
+    #endregion Set
 
+    #region Repeat
     [Test]
     public void RepeatMayBeEmpty()
     {
@@ -79,7 +88,9 @@ public class ReTests
             Is.EqualTo(Re.Repeat(Re.Set(Alpha)))
         );
     }
+    #endregion Repeat
 
+    #region Negate
     [Test]
     public void NegateInvertsMayBeEmpty()
     {
@@ -129,7 +140,9 @@ public class ReTests
     {
         Assert.That(Re.Negate(Re.Negate(Re.Empty)), Is.EqualTo(Re.Empty));
     }
+    #endregion Negate
 
+    #region Concat
     [Test]
     public void ConcatMayBeEmptyWhenAllMayBeEmpty()
     {
@@ -221,7 +234,9 @@ public class ReTests
             )
         );
     }
+    #endregion Concat
 
+    #region OneOf
     [Test]
     public void OneOfNothingIsEmpty()
     {
@@ -380,4 +395,5 @@ public class ReTests
             )
         );
     }
+    #endregion OneOf
 }
