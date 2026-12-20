@@ -76,9 +76,10 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
             _           => new Re(Kind.Negate, term, mayBeEmpty: !term.MayBeEmpty),
         };
 
-    public static Re Concat(ImmutableArray<Re> terms)
+    public static Re Concat(IEnumerable<Re> terms)
     {
-        var array = ImmutableArray.CreateBuilder<Re>(initialCapacity: terms.Length);
+        _ = terms.TryGetNonEnumeratedCount(out var initialCapacity);
+        var array = ImmutableArray.CreateBuilder<Re>(initialCapacity);
 
         foreach (var term in terms) {
             switch (term._kind) {
@@ -179,15 +180,15 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         };
     }
 
-    public static Re OneOf(ImmutableArray<Re> terms)
+    public static Re OneOf(IEnumerable<Re> terms)
     {
-        // The negation of zero always matches, ergo having one in an OneOf will always match.
-        var negZero =
-            terms.FirstOrDefault(t => t._kind == Kind.Negate && t._terms[0]._kind == Kind.Zero);
-        if (negZero is not null) return negZero;
-
         // ToImmutableSortedSet removes duplicates and puts the OneOf in canonical order.
         var set = new SortedSet<Re>(terms);
+
+        // The negation of zero always matches, ergo having one in an OneOf will always match.
+        if (set.TryGetValue(Re.Negate(Re.Zero), out var negZero)) {
+            return negZero;
+        }
 
         // Flatten any nested OneOf. There is no need to flatten recursively,
         // because all OneOfs must be created through this very method.
