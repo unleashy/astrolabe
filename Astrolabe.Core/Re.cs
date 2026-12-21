@@ -18,11 +18,13 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
     private readonly string _literal = string.Empty;
     private readonly RuneSet _set = default;
     private readonly EquatableArray<Re> _terms = default;
+    private readonly int _hashCode;
 
     private Re(Kind kind, bool mayBeEmpty)
     {
         _kind = kind;
         MayBeEmpty = mayBeEmpty;
+        _hashCode = ComputeHashCode();
     }
 
     private Re(string literal)
@@ -30,6 +32,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         _kind = Kind.Literal;
         _literal = literal;
         MayBeEmpty = false;
+        _hashCode = ComputeHashCode();
     }
 
     private Re(RuneSet set)
@@ -37,6 +40,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         _kind = Kind.Set;
         _set = set;
         MayBeEmpty = false;
+        _hashCode = ComputeHashCode();
     }
 
     private Re(Kind kind, Re term, bool mayBeEmpty)
@@ -44,6 +48,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         _kind = kind;
         _terms = [term];
         MayBeEmpty = mayBeEmpty;
+        _hashCode = ComputeHashCode();
     }
 
     private Re(Kind kind, EquatableArray<Re> terms, bool mayBeEmpty)
@@ -51,6 +56,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         _kind = kind;
         _terms = terms;
         MayBeEmpty = mayBeEmpty;
+        _hashCode = ComputeHashCode();
     }
 
     public static readonly Re Zero = new(Kind.Zero, mayBeEmpty: false);
@@ -298,7 +304,9 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
 
     public override bool Equals(object? obj) => obj is Re other && Equals(other);
 
-    public override int GetHashCode()
+    public override int GetHashCode() => _hashCode;
+
+    private int ComputeHashCode()
     {
         var h = new HashCode();
 
@@ -306,8 +314,9 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
 
         switch (_kind) {
             case Kind.Zero:
-            case Kind.Empty:
+            case Kind.Empty: {
                 break;
+            }
 
             case Kind.Literal: {
                 h.Add(_literal);
@@ -341,7 +350,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         return (_kind, other._kind) switch {
             (Kind.Zero, Kind.Zero)       => 0,
             (Kind.Empty, Kind.Empty)     => 0,
-            (Kind.Literal, Kind.Literal) => string.Compare(_literal, other._literal, StringComparison.Ordinal),
+            (Kind.Literal, Kind.Literal) => string.CompareOrdinal(_literal, other._literal),
             (Kind.Set, Kind.Set)         => _set.CompareTo(other._set),
             var (k1, k2) when k1 == k2   => _terms.CompareTo(other._terms),
             _                            => _kind.CompareTo(other._kind),
