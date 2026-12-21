@@ -1,29 +1,26 @@
-﻿using System.Collections.Immutable;
-using Astrolabe.Core;
+﻿using Astrolabe.Core;
 
 namespace Astrolabe.Tests;
 
 public class ReducerTests
 {
-    private static Loc _loc = new(0, 0);
+    private static readonly Loc Loc = new(0, 0);
 
-    private static (Reducer<ImmutableDictionary<string, Re>>, ProblemList) Setup(
-        IEnumerable<(string, Re)>? names = null
-    )
+    private static (Reducer, ProblemList) Setup(IEnumerable<(string, Re)>? names = null)
     {
         var problems = new ProblemList();
-        var env = (names ?? [])
-            .Select(p => KeyValuePair.Create(p.Item1, p.Item2))
-            .ToImmutableDictionary();
-        return (new(env, problems), problems);
+        var definitions = new Definitions(
+            (names ?? []).Select(p => KeyValuePair.Create(p.Item1, p.Item2)).ToDictionary(),
+            problems
+        );
+
+        return (new Reducer(definitions), problems);
     }
 
     private static string Reduce(Expr expr, IEnumerable<(string, Re)>? names = null)
     {
         var (sut, problems) = Setup(names);
-
         var re = sut.Reduce(expr);
-
         return re + "\n---\n" + string.Join('\n', problems);
     }
 
@@ -31,7 +28,7 @@ public class ReducerTests
     public void Missing()
     {
         Snapshot.Matches(Reduce(
-            new Expr.Missing { Loc = _loc }
+            new Expr.Missing { Loc = Loc }
         ));
     }
 
@@ -39,7 +36,7 @@ public class ReducerTests
     public void Empty()
     {
         Snapshot.Matches(Reduce(
-            new Expr.Empty { Loc = _loc }
+            new Expr.Empty { Loc = Loc }
         ));
     }
 
@@ -47,7 +44,7 @@ public class ReducerTests
     public void Any()
     {
         Snapshot.Matches(Reduce(
-            new Expr.Any { Loc = _loc }
+            new Expr.Any { Loc = Loc }
         ));
     }
 
@@ -61,8 +58,8 @@ public class ReducerTests
                     RuneRange.Create('0', '9'),
                     RuneRange.Create('_'),
                 ],
-                ContentLoc = _loc,
-                Loc = _loc,
+                ContentLoc = Loc,
+                Loc = Loc,
             }
         ));
     }
@@ -73,8 +70,8 @@ public class ReducerTests
         Snapshot.Matches(Reduce(
             new Expr.LiteralString {
                 Content = "bunny 🐇",
-                ContentLoc = _loc,
-                Loc = _loc,
+                ContentLoc = Loc,
+                Loc = Loc,
             }
         ));
     }
@@ -85,7 +82,7 @@ public class ReducerTests
         Snapshot.Matches(Reduce(
             new Expr.NameRef {
                 Value = "bunny",
-                Loc = _loc,
+                Loc = Loc,
             },
             names: [
                 ("bunny", Re.Literal("🐇")),
@@ -99,7 +96,7 @@ public class ReducerTests
         Snapshot.Matches(Reduce(
             new Expr.NameRef {
                 Value = "bxnny",
-                Loc = _loc,
+                Loc = Loc,
             },
             names: [
                 ("bunny", Re.Literal("🐇")),
@@ -114,10 +111,10 @@ public class ReducerTests
             new Expr.Group {
                 Expr = new Expr.LiteralString {
                     Content = "x",
-                    ContentLoc = _loc,
-                    Loc = _loc,
+                    ContentLoc = Loc,
+                    Loc = Loc,
                 },
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }
@@ -129,10 +126,10 @@ public class ReducerTests
             new Expr.Except {
                 Expr = new Expr.LiteralString {
                     Content = "abc",
-                    ContentLoc = _loc,
-                    Loc = _loc,
+                    ContentLoc = Loc,
+                    Loc = Loc,
                 },
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }
@@ -144,11 +141,11 @@ public class ReducerTests
             new Expr.Quantified {
                 Expr = new Expr.LiteralString {
                     Content = "abc",
-                    ContentLoc = _loc,
-                    Loc = _loc,
+                    ContentLoc = Loc,
+                    Loc = Loc,
                 },
                 Quantifier = Quantifier.ZeroOrMore,
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }
@@ -160,11 +157,11 @@ public class ReducerTests
             new Expr.Quantified {
                 Expr = new Expr.LiteralString {
                     Content = "abc",
-                    ContentLoc = _loc,
-                    Loc = _loc,
+                    ContentLoc = Loc,
+                    Loc = Loc,
                 },
                 Quantifier = Quantifier.OneOrMore,
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }
@@ -176,11 +173,11 @@ public class ReducerTests
             new Expr.Quantified {
                 Expr = new Expr.LiteralString {
                     Content = "abc",
-                    ContentLoc = _loc,
-                    Loc = _loc,
+                    ContentLoc = Loc,
+                    Loc = Loc,
                 },
                 Quantifier = Quantifier.ZeroOrOne,
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }
@@ -193,21 +190,21 @@ public class ReducerTests
                 Exprs = [
                     new Expr.LiteralString {
                         Content = "xyz",
-                        ContentLoc = _loc,
-                        Loc = _loc,
+                        ContentLoc = Loc,
+                        Loc = Loc,
                     },
                     new Expr.CharClass {
                         Ranges = [RuneRange.Create('a', 'z')],
-                        ContentLoc = _loc,
-                        Loc = _loc,
+                        ContentLoc = Loc,
+                        Loc = Loc,
                     },
                     new Expr.LiteralString {
                         Content = "abc",
-                        ContentLoc = _loc,
-                        Loc = _loc,
+                        ContentLoc = Loc,
+                        Loc = Loc,
                     },
                 ],
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }
@@ -220,21 +217,21 @@ public class ReducerTests
                 Exprs = [
                     new Expr.LiteralString {
                         Content = "xyz",
-                        ContentLoc = _loc,
-                        Loc = _loc,
+                        ContentLoc = Loc,
+                        Loc = Loc,
                     },
                     new Expr.CharClass {
                         Ranges = [RuneRange.Create('a', 'z')],
-                        ContentLoc = _loc,
-                        Loc = _loc,
+                        ContentLoc = Loc,
+                        Loc = Loc,
                     },
                     new Expr.LiteralString {
                         Content = "abc",
-                        ContentLoc = _loc,
-                        Loc = _loc,
+                        ContentLoc = Loc,
+                        Loc = Loc,
                     },
                 ],
-                Loc = _loc,
+                Loc = Loc,
             }
         ));
     }

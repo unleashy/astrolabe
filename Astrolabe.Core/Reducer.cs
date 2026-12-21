@@ -1,7 +1,6 @@
 ﻿namespace Astrolabe.Core;
 
-public sealed class Reducer<TEnv>(TEnv environment, ProblemList problems)
-    where TEnv : IReadOnlyDictionary<string, Re>
+public sealed class Reducer(Definitions definitions)
 {
     public Re Reduce(Expr expr)
     {
@@ -11,7 +10,7 @@ public sealed class Reducer<TEnv>(TEnv environment, ProblemList problems)
             Expr.Any              => Re.Set(RuneSet.Full),
             Expr.CharClass it     => Re.Set(RuneSet.CreateMerging(it.Ranges)),
             Expr.LiteralString it => Re.Literal(it.Content),
-            Expr.NameRef it       => Find(it),
+            Expr.NameRef it       => definitions.Find(it.Value, it.Loc),
             Expr.Group it         => Reduce(it.Expr),
             Expr.Except it        => Re.Negate(Reduce(it.Expr)),
             Expr.Quantified it    => Quantified(Reduce(it.Expr), it.Quantifier),
@@ -25,22 +24,5 @@ public sealed class Reducer<TEnv>(TEnv environment, ProblemList problems)
                 Quantifier.OneOrMore  => Re.Concat([re, Re.Repeat(re)]),
                 Quantifier.ZeroOrOne  => Re.OneOf([re, Re.Empty]),
             };
-    }
-
-    private Re Find(Expr.NameRef name)
-    {
-        if (environment.TryGetValue(name.Value, out var re)) {
-            return re;
-        }
-
-        problems.Add(
-            new Problem(
-                "undefined-name",
-                $"cannot find a definition for '{name.Value}'",
-                name.Loc
-            )
-        );
-
-        return Re.Zero;
     }
 }
