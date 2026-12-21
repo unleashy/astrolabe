@@ -1,4 +1,5 @@
-﻿using System.CommandLine;
+﻿using System.Collections.Immutable;
+using System.CommandLine;
 using Astrolabe.Core;
 
 var (maybeOptions, exitCode) = ParseCli(args);
@@ -8,18 +9,40 @@ var problems = new ProblemList();
 var source = new Source(input.ToString(), File.ReadAllText(input.FullName));
 var parser = new Parser(source, new Lexer(source, problems), problems);
 
-_ = parser.Parse();
+var root = parser.Parse();
 
-if (problems.Count > 0) {
+if (PrintProblems()) return 1;
+
+var resolvedRulesPerDecl =
+    root.Declarations
+        .Select(decl => (decl, ResolvedRule.FromMembers(decl.Members, problems)))
+        .ToImmutableArray();
+
+if (PrintProblems()) return 1;
+
+foreach (var (decl, resolvedRules) in resolvedRulesPerDecl) {
+    Console.WriteLine($"-- {decl.Name.Value} --");
+    foreach (var rule in resolvedRules) {
+        if (rule.Action.IsExpression) {
+            Console.WriteLine($"{rule.Re} => {rule.Action.ActionCode}");
+        }
+        else {
+            Console.WriteLine($"{rule.Re} {{ {rule.Action.ActionCode} }}");
+        }
+    }
+}
+
+return 0;
+
+bool PrintProblems()
+{
     foreach (var problem in problems) {
         var humanLoc = problem.Loc.Humanise(source);
         Console.Error.WriteLine($"error({humanLoc}): {problem.Message} [{problem.Id}]");
     }
 
-    return 1;
+    return problems.Count > 0;
 }
-
-return 0;
 
 static (Options?, int) ParseCli(string[] args)
 {
