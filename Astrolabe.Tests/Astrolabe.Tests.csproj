@@ -25,5 +25,6 @@
   <ItemGroup>
     <Folder Include="Mismatches\AstPrinter\" />
     <Folder Include="Mismatches\Parser\" />
+    <Folder Include="Mismatches\Reducer\" />
   </ItemGroup>
 </Project>
