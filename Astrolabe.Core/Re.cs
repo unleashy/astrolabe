@@ -204,7 +204,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         var set = new SortedSet<Re>(terms);
 
         // The negation of zero always matches, ergo having one in an OneOf will always match.
-        if (set.TryGetValue(Re.Negate(Re.Zero), out var negZero)) {
+        if (set.TryGetValue(Negate(Zero), out var negZero)) {
             return negZero;
         }
 
@@ -254,13 +254,69 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
         var result = set.ToImmutableArray();
 
         return result.Length switch {
-            0 => Empty,
+            0 => Zero,
             1 => result[0],
             _ => new Re(Kind.OneOf, result, mayBeEmpty: result.Any(t => t.MayBeEmpty)),
         };
     }
 
     public bool MayBeEmpty { get; }
+
+    [Pure]
+    public Re Derive(Rune rune)
+    {
+        return _kind switch {
+            Kind.Zero    => Zero,
+            Kind.Empty   => Zero,
+            Kind.Literal =>
+                _literal.StartsWith(rune)
+                    ? Literal(_literal[rune.Utf16SequenceLength ..])
+                    : Zero,
+            Kind.Set     => _set.Contains(rune) ? Empty : Zero,
+            Kind.Repeat  => Concat([_terms[0].Derive(rune), this]),
+            Kind.Negate  => Negate(_terms[0].Derive(rune)),
+            Kind.Concat  => DeriveConcat(_terms, rune),
+            Kind.OneOf   => OneOf(_terms.Select(term => term.Derive(rune))),
+        };
+
+        static Re DeriveConcat(EquatableArray<Re> terms, Rune rune)
+        {
+            var parts = new List<Re>();
+
+            for (var i = 0; i < terms.Length; i++) {
+                var re = terms[i];
+                var tail = terms.AsSpan((i + 1) ..);
+
+                parts.Add(Concat([re.Derive(rune), ..tail]));
+
+                if (!re.MayBeEmpty) break;
+            }
+
+            return OneOf(parts);
+        }
+    }
+
+    [Pure]
+    public RuneClass DerivativeClasses()
+    {
+        return _kind switch {
+            Kind.Zero    => RuneClass.Full,
+            Kind.Empty   => RuneClass.Full,
+            Kind.Literal => ForLiteral(_literal),
+            Kind.Set     => new RuneClass([_set, _set.Invert()]),
+            Kind.Repeat  => _terms[0].DerivativeClasses(),
+            Kind.Negate  => _terms[0].DerivativeClasses(),
+            Kind.Concat  => RuneClass.MeetAll(
+                _terms.TakeUntil(re => !re.MayBeEmpty).Select(re => re.DerivativeClasses())
+            ),
+            Kind.OneOf => RuneClass.MeetAll(_terms.Select(re => re.DerivativeClasses())),
+        };
+
+        static RuneClass ForLiteral(string literal) {
+            var set = RuneSet.Create(RuneRange.Create(literal.FirstRune()));
+            return new RuneClass([set, set.Invert()]);
+        }
+    }
 
     public override string ToString() =>
         _kind switch {

@@ -15,7 +15,7 @@ if (PrintProblems()) return 1;
 
 var resolvedRulesPerDecl =
     root.Declarations
-        .Select(decl => (decl, ResolvedRule.FromMembers(decl.Members, problems)))
+        .Select(decl => (decl, Resolver.Resolve(decl.Members, problems)))
         .ToImmutableArray();
 
 if (PrintProblems()) return 1;
@@ -23,11 +23,11 @@ if (PrintProblems()) return 1;
 foreach (var (decl, resolvedRules) in resolvedRulesPerDecl) {
     Console.WriteLine($"-- {decl.Name.Value} --");
     foreach (var rule in resolvedRules) {
-        if (rule.Action.IsExpression) {
-            Console.WriteLine($"{rule.Re} => {rule.Action.ActionCode}");
+        if (rule.Value.IsExpression) {
+            Console.WriteLine($"{rule.Re} => {rule.Value.ActionCode}");
         }
         else {
-            Console.WriteLine($"{rule.Re} {{ {rule.Action.ActionCode} }}");
+            Console.WriteLine($"{rule.Re} {{ {rule.Value.ActionCode} }}");
         }
     }
 }

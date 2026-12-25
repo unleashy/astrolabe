@@ -1,13 +1,13 @@
 ﻿namespace Astrolabe.Core;
 
-public readonly record struct ResolvedRule(Re Re, RuleAction Action)
+public static class Resolver
 {
-    public static ImmutableArray<ResolvedRule> FromMembers(
+    public static ImmutableArray<Rule<RuleAction>> Resolve(
         IEnumerable<Member> members,
         ProblemList problems
     )
     {
-        var rules = ImmutableArray.CreateBuilder<ResolvedRule>();
+        var rules = ImmutableArray.CreateBuilder<Rule<RuleAction>>();
         var definitions = new Definitions([], problems);
         var reducer = new Reducer(definitions);
 
@@ -21,7 +21,7 @@ public readonly record struct ResolvedRule(Re Re, RuleAction Action)
 
                 case Member.Rule rule: {
                     var re = reducer.Reduce(rule.Expr);
-                    rules.Add(new ResolvedRule(re, rule.Action));
+                    rules.Add(new Rule<RuleAction>(re, rule.Action));
 
                     if (re.MayBeEmpty) {
                         problems.Add(

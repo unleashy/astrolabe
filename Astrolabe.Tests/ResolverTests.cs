@@ -2,7 +2,7 @@
 
 namespace Astrolabe.Tests;
 
-public class ResolvedRulesTests
+public class ResolverTests
 {
     private static readonly Loc Loc = new(0, 0);
 
@@ -10,7 +10,7 @@ public class ResolvedRulesTests
     public void Empty()
     {
         var problems = new ProblemList();
-        var sut = ResolvedRule.FromMembers([], problems);
+        var sut = Resolver.Resolve([], problems);
         Assert.That(sut, Is.Empty);
     }
 
@@ -20,7 +20,7 @@ public class ResolvedRulesTests
         var problems = new ProblemList();
         var action = new RuleAction { ActionCode = "1", IsExpression = true, Loc = Loc };
 
-        var sut = ResolvedRule.FromMembers(
+        var sut = Resolver.Resolve(
             [
                 new Member.Rule {
                     Expr = new Expr.Any { Loc = Loc },
@@ -32,7 +32,7 @@ public class ResolvedRulesTests
         );
 
         Assert.That(sut, Is.EqualTo([
-            new ResolvedRule(Re.Set(RuneSet.Full), action),
+            new Rule<RuleAction>(Re.Set(RuneSet.Full), action),
         ]));
     }
 
@@ -42,7 +42,7 @@ public class ResolvedRulesTests
         var problems = new ProblemList();
         var action = new RuleAction { ActionCode = "return 0;", IsExpression = false, Loc = Loc };
 
-        var sut = ResolvedRule.FromMembers(
+        var sut = Resolver.Resolve(
             [
                 new Member.Definition {
                     Name = new Name { Value = "bunny", Loc = Loc },
@@ -59,7 +59,7 @@ public class ResolvedRulesTests
         );
 
         Assert.That(sut, Is.EqualTo([
-            new ResolvedRule(Re.Set(RuneSet.Full), action),
+            new Rule<RuleAction>(Re.Set(RuneSet.Full), action),
         ]));
     }
 
@@ -69,7 +69,7 @@ public class ResolvedRulesTests
         var problems = new ProblemList();
         var action = new RuleAction { ActionCode = "'a'", IsExpression = true, Loc = Loc };
 
-        var sut = ResolvedRule.FromMembers(
+        var sut = Resolver.Resolve(
             [
                 new Member.Rule {
                     Expr = new Expr.NameRef { Value = "bunny", Loc = Loc },
@@ -87,7 +87,7 @@ public class ResolvedRulesTests
 
         using (Assert.EnterMultipleScope()) {
             Assert.That(sut, Is.EqualTo([
-                new ResolvedRule(Re.Zero, action),
+                new Rule<RuleAction>(Re.Zero, action),
             ]));
 
             Assert.That(problems, Is.EqualTo([
@@ -102,7 +102,7 @@ public class ResolvedRulesTests
         var problems = new ProblemList();
         var action = new RuleAction { ActionCode = "'a'", IsExpression = true, Loc = Loc };
 
-        var sut = ResolvedRule.FromMembers(
+        var sut = Resolver.Resolve(
             [
                 new Member.Definition {
                     Name = new Name { Value = "bunny", Loc = Loc },
@@ -125,7 +125,7 @@ public class ResolvedRulesTests
 
         using (Assert.EnterMultipleScope()) {
             Assert.That(sut, Is.EqualTo([
-                new ResolvedRule(Re.Set(RuneSet.Full), action),
+                new Rule<RuleAction>(Re.Set(RuneSet.Full), action),
             ]));
 
             Assert.That(problems, Is.EqualTo([
@@ -144,7 +144,7 @@ public class ResolvedRulesTests
         var problems = new ProblemList();
         var action = new RuleAction { ActionCode = "'a'", IsExpression = true, Loc = Loc };
 
-        var sut = ResolvedRule.FromMembers(
+        var sut = Resolver.Resolve(
             [
                 new Member.Rule {
                     Expr = new Expr.Empty { Loc = Loc },
@@ -157,7 +157,7 @@ public class ResolvedRulesTests
 
         using (Assert.EnterMultipleScope()) {
             Assert.That(sut, Is.EqualTo([
-                new ResolvedRule(Re.Empty, action),
+                new Rule<RuleAction>(Re.Empty, action),
             ]));
 
             Assert.That(problems, Is.EqualTo([

@@ -9,22 +9,51 @@ public class ReTests
     private static readonly RuneSet Digits = RuneSet.Create(RuneRange.Create('0', '9'));
 
     #region Zero
+
     [Test]
     public void ZeroCannotBeEmpty()
     {
         Assert.That(Re.Zero.MayBeEmpty, Is.False);
     }
+
+    [Test]
+    public void ZeroDerivesToZero()
+    {
+        Assert.That(Re.Zero.Derive(new Rune()), Is.EqualTo(Re.Zero));
+    }
+
+    [Test]
+    public void ZeroDerivativeClassesIsFull()
+    {
+        Assert.That(Re.Zero.DerivativeClasses(), Is.EqualTo(RuneClass.Full));
+    }
+
     #endregion Zero
 
     #region Empty
+
     [Test]
     public void EmptyMayBeEmpty()
     {
         Assert.That(Re.Empty.MayBeEmpty, Is.True);
     }
+
+    [Test]
+    public void EmptyDerivesToZero()
+    {
+        Assert.That(Re.Empty.Derive(new Rune()), Is.EqualTo(Re.Zero));
+    }
+
+    [Test]
+    public void EmptyDerivativeClassesIsFull()
+    {
+        Assert.That(Re.Empty.DerivativeClasses(), Is.EqualTo(RuneClass.Full));
+    }
+
     #endregion Empty
 
     #region Literal
+
     [Test]
     public void LiteralCannotBeEmpty()
     {
@@ -36,9 +65,32 @@ public class ReTests
     {
         Assert.That(Re.Literal(""), Is.EqualTo(Re.Empty));
     }
+
+    [Test]
+    public void LiteralDerivesOnFirstRune()
+    {
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(Re.Literal("abc").Derive(new Rune('b')), Is.EqualTo(Re.Zero));
+            Assert.That(Re.Literal("abc").Derive(new Rune('a')), Is.EqualTo(Re.Literal("bc")));
+        }
+    }
+
+    [Test]
+    public void LiteralDerivativeClassesIsFirstRune()
+    {
+        Assert.That(
+            Re.Literal("foo").DerivativeClasses(),
+            Is.EqualTo(new RuneClass([
+                RuneSet.Create(RuneRange.Create('f')),
+                RuneSet.Create(RuneRange.Create('f')).Invert(),
+            ]))
+        );
+    }
+
     #endregion Literal
 
     #region Set
+
     [Test]
     public void SetCannotBeEmpty()
     {
@@ -59,9 +111,29 @@ public class ReTests
             Is.EqualTo(Re.Literal("🐇"))
         );
     }
+
+    [Test]
+    public void SetDerivesOnRune()
+    {
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(Re.Set(Alpha).Derive(new Rune('0')), Is.EqualTo(Re.Zero));
+            Assert.That(Re.Set(Alpha).Derive(new Rune('a')), Is.EqualTo(Re.Empty));
+        }
+    }
+
+    [Test]
+    public void SetDerivativeClassesIsSet()
+    {
+        Assert.That(
+            Re.Set(Alpha).DerivativeClasses(),
+            Is.EqualTo(new RuneClass([Alpha, Alpha.Invert()]))
+        );
+    }
+
     #endregion Set
 
     #region Repeat
+
     [Test]
     public void RepeatMayBeEmpty()
     {
@@ -88,9 +160,36 @@ public class ReTests
             Is.EqualTo(Re.Repeat(Re.Set(Alpha)))
         );
     }
+
+    [Test]
+    public void RepeatDerivesToConcat()
+    {
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(
+                Re.Repeat(Re.Literal("foo")).Derive(new Rune('f')),
+                Is.EqualTo(Re.Concat([Re.Literal("oo"), Re.Repeat(Re.Literal("foo"))]))
+            );
+
+            Assert.That(
+                Re.Repeat(Re.Literal("foo")).Derive(new Rune('x')),
+                Is.EqualTo(Re.Zero)
+            );
+        }
+    }
+
+    [Test]
+    public void RepeatDerivativeClassesIsTerm()
+    {
+        Assert.That(
+            Re.Repeat(Re.Literal("foo")).DerivativeClasses(),
+            Is.EqualTo(Re.Literal("foo").DerivativeClasses())
+        );
+    }
+
     #endregion Repeat
 
     #region Negate
+
     [Test]
     public void NegateInvertsMayBeEmpty()
     {
@@ -140,9 +239,26 @@ public class ReTests
     {
         Assert.That(Re.Negate(Re.Negate(Re.Empty)), Is.EqualTo(Re.Empty));
     }
+
+    [Test]
+    public void NegateDerivesToItself()
+    {
+        Assert.That(Re.Negate(Re.Empty).Derive(new Rune()), Is.EqualTo(Re.Negate(Re.Zero)));
+    }
+
+    [Test]
+    public void NegateDerivativeClassesIsTerm()
+    {
+        Assert.That(
+            Re.Negate(Re.Literal("foo")).DerivativeClasses(),
+            Is.EqualTo(Re.Literal("foo").DerivativeClasses())
+        );
+    }
+
     #endregion Negate
 
     #region Concat
+
     [Test]
     public void ConcatMayBeEmptyWhenAllMayBeEmpty()
     {
@@ -234,13 +350,63 @@ public class ReTests
             )
         );
     }
+
+    [Test]
+    public void ConcatDerivesToOneOf()
+    {
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(
+                Re.Concat([Re.Literal("abc"), Re.Empty]).Derive(new Rune('a')),
+                Is.EqualTo(Re.Literal("bc"))
+            );
+
+            Assert.That(
+                Re.Concat([Re.Literal("abc"), Re.Empty]).Derive(new Rune('x')),
+                Is.EqualTo(Re.Zero)
+            );
+
+            Assert.That(
+                Re.Concat([
+                    Re.Repeat(Re.Literal("abc")),
+                    Re.Set(Alpha),
+                ]).Derive(new Rune('a')),
+                Is.EqualTo(
+                    Re.OneOf([
+                        Re.Empty,
+                        Re.Concat([Re.Literal("bc"), Re.Repeat(Re.Literal("abc")), Re.Set(Alpha)]),
+                    ])
+                )
+            );
+        }
+    }
+
+    [Test]
+    public void ConcatDerivativeClassesIsMeet()
+    {
+        Assert.That(
+            Re.Concat([
+                Re.Repeat(Re.Set(Alpha)),
+                Re.Literal("foo"),
+                Re.Literal("bar"),
+            ]).DerivativeClasses(),
+            Is.EqualTo(
+                new RuneClass([
+                    RuneSet.Create(RuneRange.Create('f')),
+                    RuneSet.Create(RuneRange.Create('a', 'e'), RuneRange.Create('g', 'z')),
+                    RuneSet.Create(Alpha).Invert(),
+                ])
+            )
+        );
+    }
+
     #endregion Concat
 
     #region OneOf
+
     [Test]
-    public void OneOfNothingIsEmpty()
+    public void OneOfNothingIsZero()
     {
-        Assert.That(Re.OneOf([]), Is.EqualTo(Re.Empty));
+        Assert.That(Re.OneOf([]), Is.EqualTo(Re.Zero));
     }
 
     [Test]
@@ -395,5 +561,49 @@ public class ReTests
             )
         );
     }
+
+    [Test]
+    public void OneOfDerivesToOneOf()
+    {
+        using (Assert.EnterMultipleScope()) {
+            Assert.That(
+                Re.OneOf([Re.Empty, Re.Literal("foo"), Re.Literal("f()")]).Derive(new Rune('f')),
+                Is.EqualTo(Re.OneOf([
+                    Re.Literal("oo"),
+                    Re.Literal("()"),
+                ]))
+            );
+
+            Assert.That(
+                Re.OneOf([Re.Literal("foo"), Re.Literal("f()")]).Derive(new Rune('x')),
+                Is.EqualTo(Re.Zero)
+            );
+        }
+    }
+
+    [Test]
+    public void OneOfDerivativeClassesIsMeet()
+    {
+        Assert.That(
+            Re.OneOf([
+                Re.Repeat(Re.Set(Alpha)),
+                Re.Literal("foo"),
+                Re.Literal("bar"),
+            ]).DerivativeClasses(),
+            Is.EqualTo(
+                new RuneClass([
+                    RuneSet.Create(RuneRange.Create('b')),
+                    RuneSet.Create(RuneRange.Create('f')),
+                    RuneSet.Create(Alpha).Invert(),
+                    RuneSet.Create(
+                        RuneRange.Create('a'),
+                        RuneRange.Create('c', 'e'),
+                        RuneRange.Create('g', 'z')
+                    ),
+                ])
+            )
+        );
+    }
+
     #endregion OneOf
 }

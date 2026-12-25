@@ -21,6 +21,9 @@ public readonly record struct RuneRange(Rune Min, Rune Max) : IComparable<RuneRa
     /// </summary>
     public bool IsSingleton => Min == Max;
 
+    [Pure]
+    public bool Contains(Rune rune) => Min <= rune && rune <= Max;
+
     /// <summary>
     /// Returns true if the ranges share any runes, and false otherwise. Empty ranges never overlap.
     /// </summary>
@@ -53,6 +56,17 @@ public readonly record struct RuneRange(Rune Min, Rune Max) : IComparable<RuneRa
         return new RuneRange {
             Min = (Rune)Math.Min(Min.Value, other.Min.Value),
             Max = (Rune)Math.Max(Max.Value, other.Max.Value),
+        };
+    }
+
+    [Pure]
+    public RuneRange? Intersect(RuneRange other)
+    {
+        if (!Overlaps(other)) return null;
+
+        return new RuneRange {
+            Min = (Rune)Math.Max(Min.Value, other.Min.Value),
+            Max = (Rune)Math.Min(Max.Value, other.Max.Value),
         };
     }
 

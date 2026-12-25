@@ -4,36 +4,45 @@ namespace Astrolabe.Core;
 
 public static class StringExtensions
 {
-    [Pure]
-    public static string Escape(this string self) =>
-        self
-            .EnumerateRunes()
-            .Select(rune => rune == new Rune('"') ? "\\\"" : Rune.Escape(rune))
-            .JoinToString(separator: "", prefix: "\"", suffix: "\"");
-
-    [Pure]
-    public static int LengthInGraphemeClusters(this string self)
+    extension(string self)
     {
-        var si = new StringInfo(self);
-        return si.LengthInTextElements;
-    }
+        [Pure]
+        public string Escape() =>
+            self
+                .EnumerateRunes()
+                .Select(rune => rune == new Rune('"') ? "\\\"" : Rune.Escape(rune))
+                .JoinToString(separator: "", prefix: "\"", suffix: "\"");
 
-    [Pure]
-    public static Rune? TrySingletonRune(this string self)
-    {
-        switch (self.Length) {
-            case 1: {
-                return Rune.GetRuneAt(self, 0);
-            }
+        [Pure]
+        public int LengthInGraphemeClusters()
+        {
+            var si = new StringInfo(self);
+            return si.LengthInTextElements;
+        }
 
-            case 2: {
-                var rune = Rune.GetRuneAt(self, 0);
-                return rune.Utf16SequenceLength == 2 ? rune : null;
-            }
+        [Pure]
+        public Rune? TrySingletonRune()
+        {
+            switch (self.Length) {
+                case 1: {
+                    return Rune.GetRuneAt(self, 0);
+                }
 
-            default: {
-                return null;
+                case 2: {
+                    var rune = Rune.GetRuneAt(self, 0);
+                    return rune.Utf16SequenceLength == 2 ? rune : null;
+                }
+
+                default: {
+                    return null;
+                }
             }
+        }
+
+        [Pure]
+        public Rune FirstRune()
+        {
+            return Rune.GetRuneAt(self, 0);
         }
     }
 }

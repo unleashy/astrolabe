@@ -30,6 +30,24 @@ public static class EnumerableExtensions
                 }
             }
         }
+
+        public IEnumerable<T> TakeUntil(Predicate<T> predicate)
+        {
+            foreach (var item in source) {
+                yield return item;
+                if (predicate(item)) yield break;
+            }
+        }
+
+        public IEnumerable<TResult> Choose<TResult>(Func<T, (bool, TResult)> chooser)
+        {
+            foreach (var item in source) {
+                var (ok, value) = chooser(item);
+                if (ok) {
+                    yield return value;
+                }
+            }
+        }
     }
 
     extension<T>(IEnumerable<T> source) where T : struct
@@ -56,6 +74,17 @@ public static class EnumerableExtensions
             }
 
             yield return last;
+        }
+
+        public T? TryFind(Func<T, bool> predicate)
+        {
+            foreach (var item in source) {
+                if (predicate(item)) {
+                    return item;
+                }
+            }
+
+            return null;
         }
     }
 }

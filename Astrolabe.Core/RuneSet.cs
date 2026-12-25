@@ -9,6 +9,14 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
     public static readonly RuneSet Full = new([new RuneRange(Rune.MinValue, Rune.MaxValue)]);
 
     /// <summary>
+    /// Creates a singleton <see cref="RuneSet"/>. If the range is empty, returns an empty set.
+    /// </summary>
+    public static RuneSet Create(RuneRange range)
+    {
+        return range.IsEmpty ? Empty : new RuneSet([range]);
+    }
+
+    /// <summary>
     /// Creates a <see cref="RuneSet"/> from the given disjoint ranges. Empty ranges are dropped.
     /// </summary>
     /// <exception cref="ArgumentException">The ranges are not disjoint.</exception>
@@ -20,9 +28,9 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
             .ToImmutableArray();
 
         foreach (var (l, r) in set.Pairwise()) {
-            if (l.Overlaps(r)) {
+            if (l.IsContiguousWith(r)) {
                 throw new ArgumentException(
-                    message: $"Ranges are not disjoint: {l} and {r} overlap",
+                    message: $"Ranges are not disjoint: {l} and {r} are contiguous",
                     paramName: nameof(ranges)
                 );
             }
@@ -54,14 +62,66 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
 
     public int Length => _set.Length;
 
-    public Rune? TryGetSingleton()
+    [Pure]
+    public bool Contains(Rune rune)
     {
-        if (_set is [{ IsSingleton: true } _]) {
-            return _set[0].Min;
+        if (IsEmpty) return false;
+
+        var span = _set.AsSpan();
+
+        var i = 0;
+        var len = _set.Length;
+
+        while (len > 1) {
+            var half = len / 2;
+            var mid = i + half;
+            if (span[mid].Min <= rune) i = mid;
+            len -= half;
         }
-        else {
-            return null;
+
+        return span[i].Contains(rune);
+    }
+
+    [Pure]
+    public RuneSet Union(RuneSet other) => RuneSet.CreateMerging([..this, ..other]);
+
+    [Pure]
+    public RuneSet Intersect(RuneSet other)
+    {
+        if (this == other) return this;
+        if (IsEmpty || other.IsEmpty || !DomainOverlaps(other)) return Empty;
+
+        var ixns = ImmutableArray.CreateBuilder<RuneRange>(
+            initialCapacity: Math.Min(Length, other.Length)
+        );
+
+        for (int i = 0, j = 0; i < Length && j < other.Length;) {
+            var range = _set[i];
+            var otherRange = other._set[j];
+
+            if (range.Intersect(otherRange) is {} ixn) {
+                ixns.Add(ixn);
+            }
+
+            if (range.Max < otherRange.Max) {
+                ++i;
+            }
+            else {
+                ++j;
+            }
         }
+
+        return new RuneSet(ixns.DrainToImmutable());
+    }
+
+    private bool DomainOverlaps(RuneSet other)
+    {
+        var min = _set[0].Min;
+        var max = _set[^1].Max;
+        var otherMin = other._set[0].Min;
+        var otherMax = other._set[^1].Max;
+
+        return min <= otherMax && otherMin <= max;
     }
 
     /// <summary>
@@ -98,6 +158,17 @@ public readonly record struct RuneSet : IEnumerable<RuneRange>, IComparable<Rune
         }
 
         return new RuneSet(inverted.DrainToImmutable());
+    }
+
+    [Pure]
+    public Rune? TryGetSingleton()
+    {
+        if (_set is [{ IsSingleton: true }]) {
+            return _set[0].Min;
+        }
+        else {
+            return null;
+        }
     }
 
     public override string ToString() =>
