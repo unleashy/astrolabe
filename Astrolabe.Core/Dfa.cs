@@ -5,6 +5,9 @@ namespace Astrolabe.Core;
 
 public readonly record struct State(int Id)
 {
+    public static readonly State Error   = new(0);
+    public static readonly State Initial = new(1);
+
     public static implicit operator int(State state) => state.Id;
 }
 
@@ -17,9 +20,9 @@ public readonly record struct Rule<T>(Re Re, T Value);
 
 public record struct Dfa<T>(DfaDesign<T> Design, State CurrentState)
 {
-    public readonly bool IsFailed => CurrentState == default;
+    public readonly bool IsFailed => CurrentState == State.Error;
 
-    public readonly T? AcceptingValue => Design.AcceptingValue(CurrentState);
+    public readonly (bool Ok, T Value) AcceptingValue => Design.AcceptingValue(CurrentState);
 
     public void Read(char c)
     {
@@ -40,15 +43,15 @@ public record struct Dfa<T>(DfaDesign<T> Design, State CurrentState)
 }
 
 public readonly record struct DfaDesign<T>(
-    State StartState,
+    State InitialState,
     ImmutableDictionary<State, T> AcceptanceMap,
     State[,] Transitions,
     DfaRuneLabelling Labelling
 )
 {
     [Pure]
-    public T? AcceptingValue(State state) =>
-        CollectionExtensions.GetValueOrDefault(AcceptanceMap, state);
+    public (bool Ok, T Value) AcceptingValue(State state) =>
+        (AcceptanceMap.TryGetValue(state, out var value), value!);
 
     [Pure]
     public State Follow(State state, Rune rune)
@@ -57,7 +60,7 @@ public readonly record struct DfaDesign<T>(
     }
 
     [Pure]
-    public Dfa<T> ToDfa() => new(this, StartState);
+    public Dfa<T> ToDfa() => new(this, InitialState);
 }
 
 public static class DfaDesign
@@ -79,15 +82,17 @@ public static class DfaDesign
         public DfaDesign<T> Build()
         {
             var (errorState, _) = AddState([.. rules.Select(r => r with { Re = Re.Zero })]);
-            Debug.Assert(errorState == new State(0));
+            Debug.Assert(errorState == State.Error);
 
-            var (startState, _) = AddState(rules);
-            Explore(startState);
+            var (initialState, _) = AddState(rules);
+            Debug.Assert(initialState == State.Initial || initialState == State.Error);
+
+            Explore(initialState);
 
             var labelling = DfaRuneLabelling.Create(_globalDerivativeClass);
 
             return new DfaDesign<T>(
-                startState,
+                initialState,
                 AcceptanceMap(),
                 TransitionTable(labelling),
                 labelling

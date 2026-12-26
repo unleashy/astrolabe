@@ -24,7 +24,7 @@ public class DfaTests
 
         sut.Read('a');
 
-        Assert.That(sut.AcceptingValue, Is.EqualTo(42));
+        Assert.That(sut.AcceptingValue, Is.EqualTo((true, 42)));
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class DfaTests
 
             Assert.That(
                 sut.AcceptingValue,
-                Is.EqualTo(Oracle(s) ? "01" : null),
+                Is.EqualTo(Oracle(s) ? (true, "01") : (false, null)),
                 message: $"Input: \"{s}\""
             );
         });
@@ -74,12 +74,12 @@ public class DfaTests
             }
         }
 
-        static string? Oracle(string s) =>
+        static (bool, string?) Oracle(string s) =>
             s switch {
-                "a"  => "a",
-                "ba" => "ba",
-                "c"  => "c",
-                _    => null,
+                "a"  => (true, "a"),
+                "ba" => (true, "ba"),
+                "c"  => (true, "c"),
+                _    => (false, null),
             };
     }
 }
