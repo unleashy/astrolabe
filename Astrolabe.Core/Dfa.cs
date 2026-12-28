@@ -20,8 +20,6 @@ public readonly record struct Rule<T>(Re Re, T Value);
 
 public record struct Dfa<T>(DfaDesign<T> Design, State CurrentState)
 {
-    public readonly bool IsFailed => CurrentState == State.Error;
-
     public readonly (bool Ok, T Value) AcceptingValue => Design.AcceptingValue(CurrentState);
 
     public void Read(char c)
@@ -60,6 +58,17 @@ public readonly record struct DfaDesign<T>(
     }
 
     [Pure]
+    public IEnumerable<Label> ValidLabelsFor(State state)
+    {
+        var labels = Labelling.Count;
+        for (var i = 0; i < labels; ++i) {
+            if (Transitions[state, i] != State.Error) {
+                yield return new Label(i);
+            }
+        }
+    }
+
+    [Pure]
     public Dfa<T> ToDfa() => new(this, InitialState);
 }
 
@@ -68,6 +77,13 @@ public static class DfaDesign
     [Pure]
     public static DfaDesign<T> Build<T>(ImmutableArray<Rule<T>> rules)
     {
+        if (rules.IsDefaultOrEmpty) {
+            throw new ArgumentException("At least one rule is required", nameof(rules));
+        }
+        else if (rules.All(r => r.Re == Re.Zero)) {
+            throw new ArgumentException("At least one rule must be matchable", nameof(rules));
+        }
+
         return new Builder<T>(rules).Build();
     }
 
@@ -85,7 +101,7 @@ public static class DfaDesign
             Debug.Assert(errorState == State.Error);
 
             var (initialState, _) = AddState(rules);
-            Debug.Assert(initialState == State.Initial || initialState == State.Error);
+            Debug.Assert(initialState == State.Initial);
 
             Explore(initialState);
 
@@ -272,6 +288,8 @@ public readonly record struct DfaRuneLabelling
         Debug.Assert(span[i].Range.Contains(rune));
         return span[i].Label;
     }
+
+    public ImmutableArray<(RuneRange Range, Label Label)> All => _all;
 
     public IEnumerator<(Label Label, Rune Representative)> GetEnumerator()
     {

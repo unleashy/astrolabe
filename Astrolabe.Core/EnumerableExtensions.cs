@@ -4,7 +4,7 @@ public static class EnumerableExtensions
 {
     extension<T>(IEnumerable<T> source)
     {
-        public string JoinToString(string separator, string prefix, string suffix)
+        public string JoinToString(string separator, string prefix = "", string suffix = "")
         {
             var s = new StringBuilder(prefix.Length + suffix.Length);
 

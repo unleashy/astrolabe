@@ -346,6 +346,7 @@ public sealed class Re : IEquatable<Re>, IComparable<Re>
 
     public bool Equals(Re? other)
     {
+        if (ReferenceEquals(this, other)) return true;
         if (other is null) return false;
 
         return (_kind, other._kind) switch {

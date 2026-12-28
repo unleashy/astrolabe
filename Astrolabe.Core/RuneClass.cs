@@ -1,6 +1,6 @@
 ﻿namespace Astrolabe.Core;
 
-public readonly record struct RuneClass(ImmutableHashSet<RuneSet> Sets) : IEnumerable<RuneSet>
+public readonly record struct RuneClass(ImmutableSortedSet<RuneSet> Sets) : IEnumerable<RuneSet>
 {
     public static readonly RuneClass Full = new([RuneSet.Full]);
 
@@ -19,7 +19,7 @@ public readonly record struct RuneClass(ImmutableHashSet<RuneSet> Sets) : IEnume
             .SelectMany(vectorSet =>
                 other.Sets.Choose(it => (it.Intersect(vectorSet) is {} ixn && !ixn.IsEmpty, ixn))
             )
-            .ToImmutableHashSet();
+            .ToImmutableSortedSet();
 
         return new RuneClass(result);
     }
@@ -39,7 +39,7 @@ public readonly record struct RuneClass(ImmutableHashSet<RuneSet> Sets) : IEnume
 
     public override string ToString() => Sets.JoinToString(", ", prefix: "{", suffix: "}");
 
-    public ImmutableHashSet<RuneSet>.Enumerator GetEnumerator() => Sets.GetEnumerator();
+    public ImmutableSortedSet<RuneSet>.Enumerator GetEnumerator() => Sets.GetEnumerator();
     IEnumerator<RuneSet> IEnumerable<RuneSet>.GetEnumerator() => GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

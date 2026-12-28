@@ -8,10 +8,7 @@ public class DfaTests
     [Test]
     public void Empty()
     {
-        var design = DfaDesign.Build<int>([]);
-        var sut = design.ToDfa();
-
-        Assert.That(sut.IsFailed, Is.True);
+        Assert.That(() => DfaDesign.Build<int>([]), Throws.ArgumentException);
     }
 
     [Test]

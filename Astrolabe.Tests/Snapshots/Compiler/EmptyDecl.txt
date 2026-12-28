@@ -1,0 +1,3 @@
+﻿
+---
+Problem { Id = no-rules, Message = expected at least one rule, Loc = 36..60 }
