@@ -17,7 +17,7 @@ public class CompilerTests
             """
             using Test.Foo;
             namespace Test.Bar;
-            public lexer Foo(int)
+            public lexer EmptyDecl(int)
             {}
             """
         ));
@@ -28,7 +28,7 @@ public class CompilerTests
     {
         Snapshot.Matches(Compile(
             """
-            public lexer Foo(int)
+            public lexer Simple(int)
             {
                 "0" => 0;
             }
@@ -41,7 +41,7 @@ public class CompilerTests
     {
         Snapshot.Matches(Compile(
             """
-            public lexer Foo(int)
+            public lexer MaximalMunch(int)
             {
                 "a"      => 999;
                 "a"* "b" => 1;
@@ -55,10 +55,24 @@ public class CompilerTests
     {
         Snapshot.Matches(Compile(
             """
-            public lexer Foo(int)
+            public lexer Skipping(int)
             {
                 "a"        => 999;
                 [ \t\r\n]+ => Skip();
+            }
+            """
+        ));
+    }
+
+    [Test]
+    public void Stringly()
+    {
+        Snapshot.Matches(Compile(
+            """
+            public lexer Stringly(string)
+            {
+                `"` (!["\\] | `\` ["'abfnrtv])* `"` => text[1 .. ^1].ToString();
+                any => Skip();
             }
             """
         ));

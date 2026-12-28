@@ -186,9 +186,14 @@ public class Compiler(Source source, ProblemList problems)
                 w.WriteLine("switch (Label(rune)) {");
                 ++w.Indent;
 
-                    foreach (var label in dfa.ValidLabelsFor(state)) {
-                        var follow = dfa.Transitions[state, label];
-                        w.WriteLine($"case {label.Id}: goto state_{follow.Id};");
+                    var edges = dfa
+                        .ValidLabelsFor(state)
+                        .Select(label => (Label: label, Follow: dfa.Transitions[state, label]))
+                        .GroupBy(it => it.Follow, it => it.Label);
+
+                    foreach (var edge in edges) {
+                        var criteria = edge.Select(label => label.Id).JoinToString(" or ");
+                        w.WriteLine($"case {criteria}: goto state_{edge.Key.Id};");
                     }
 
                     w.WriteLine("default: goto finish;");
@@ -226,8 +231,20 @@ public class Compiler(Source source, ProblemList problems)
 
     private static void EmitLabel(IndentedTextWriter w, DfaRuneLabelling labelling)
     {
-        static string Fmt(int rune) =>
-            rune <= 0xFFFF ? $"'{Rune.Escape(new Rune(rune))}'" : $"0x{rune:X}";
+        static string Fmt(int rune)
+        {
+            if (rune <= 0xFFFF) {
+                if (rune == '\'') {
+                    return @"'\''";
+                }
+                else {
+                    return $"'{Rune.Escape(new Rune(rune))}'";
+                }
+            }
+            else {
+                return $"0x{rune:X}";
+            }
+        }
 
         w.WriteLine("return (uint)rune.Value switch {");
         ++w.Indent;

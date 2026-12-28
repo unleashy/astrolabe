@@ -8,12 +8,12 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-public sealed class Foo : IEnumerator<int>, IEnumerable<int>
+public sealed class MaximalMunch : IEnumerator<int>, IEnumerable<int>
 {
     private readonly string _input;
     private int _index = 0;
 
-    public Foo(string input)
+    public MaximalMunch(string input)
     {
         _input = input;
     }
@@ -76,11 +76,11 @@ public sealed class Foo : IEnumerator<int>, IEnumerable<int>
             if (match is var (acceptor, endIndex)) {
                 var range = _index .. endIndex;
                 var result = acceptor(_input.AsSpan(range), range);
+                _index = endIndex;
                 switch (result) {
                     case int value: Current = value; break;
                     case AcceptResult.Skip: goto start;
                 }
-                _index = endIndex;
                 return true;
             }
             else {
@@ -149,7 +149,7 @@ public sealed class Foo : IEnumerator<int>, IEnumerable<int>
 
     private AcceptResult.Skip Skip() => new AcceptResult.Skip();
 
-    public Foo GetEnumerator() => this;
+    public MaximalMunch GetEnumerator() => this;
     IEnumerator<int> IEnumerable<int>.GetEnumerator() => this;
     IEnumerator IEnumerable.GetEnumerator() => this;
 
