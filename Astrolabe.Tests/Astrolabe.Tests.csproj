@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="10.1.1"/>
     <PackageReference Include="CsCheck" Version="5.0.2"/>
+    <PackageReference Include="CliWrap" Version="3.12.1"/>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0"/>
     <PackageReference Include="NUnit" Version="5.0.0"/>
     <PackageReference Include="NUnit.Analyzers" Version="4.15.0"/>
@@ -25,6 +26,7 @@
   <ItemGroup>
     <Folder Include="Mismatches\AstPrinter\" />
     <Folder Include="Mismatches\Compiler\" />
+    <Folder Include="Mismatches\E2E\" />
     <Folder Include="Mismatches\Parser\" />
     <Folder Include="Mismatches\Reducer\" />
   </ItemGroup>

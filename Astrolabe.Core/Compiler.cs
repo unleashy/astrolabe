@@ -207,11 +207,11 @@ public class Compiler(Source source, ProblemList problems)
                 if (match is var (acceptor, endIndex)) {
                     var range = _index .. endIndex;
                     var result = acceptor(_input.AsSpan(range), range);
+                    _index = endIndex;
                     switch (result) {
                         case {{declType}} value: Current = value; break;
                         case AcceptResult.Skip: goto start;
                     }
-                    _index = endIndex;
                     return true;
                 }
                 else {

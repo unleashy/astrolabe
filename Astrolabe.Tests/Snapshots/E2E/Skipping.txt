@@ -1,0 +1,9 @@
+﻿--- "foo bar" ---
+foo
+bar
+
+--- "bread   eggs         ham" ---
+bread
+eggs
+ham
+
