@@ -230,7 +230,7 @@ public class Compiler(Source source, ProblemList problems)
         );
     }
 
-    private static void EmitLabel(IndentedTextWriter w, DfaRuneLabelling labelling)
+    private static void EmitLabel(IndentedTextWriter w, RuneLabelling labelling)
     {
         static string Fmt(int rune)
         {
