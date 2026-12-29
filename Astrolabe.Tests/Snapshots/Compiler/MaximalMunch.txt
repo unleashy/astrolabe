@@ -45,8 +45,8 @@ public sealed class MaximalMunch : IEnumerator<int>, IEnumerable<int>
             currentIndex += len;
             if (status != OperationStatus.Done) goto finish;
             switch (Label(rune)) {
-                case 1: goto state_4;
                 case 2: goto state_3;
+                case 1: goto state_4;
                 default: goto finish;
             }
         }
@@ -63,8 +63,8 @@ public sealed class MaximalMunch : IEnumerator<int>, IEnumerable<int>
             currentIndex += len;
             if (status != OperationStatus.Done) goto finish;
             switch (Label(rune)) {
-                case 1: goto state_4;
                 case 2: goto state_3;
+                case 1: goto state_4;
                 default: goto finish;
             }
         }

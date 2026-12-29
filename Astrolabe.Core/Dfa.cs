@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using CommunityToolkit.HighPerformance;
 
 namespace Astrolabe.Core;
 
@@ -16,7 +15,7 @@ public readonly record struct Rule<T>(Re Re, T Value);
 public readonly record struct Dfa<T>(
     State InitialState,
     ImmutableDictionary<State, T> AcceptanceMap,
-    State[,] Transitions,
+    TransitionTable Table,
     RuneLabelling Labelling
 )
 {
@@ -27,26 +26,7 @@ public readonly record struct Dfa<T>(
     [Pure]
     public State Follow(State state, Rune rune)
     {
-        return Transitions[state, Labelling[rune]];
-    }
-
-    [Pure]
-    public bool HasValidEdges(State state)
-    {
-        return Transitions.GetRowSpan(state).ContainsAnyExcept(State.Error);
-    }
-
-    [Pure]
-    public IEnumerable<(Label Label, State Follow)> ValidEdges(State state)
-    {
-        var labels = Labelling.Count;
-        for (var i = 0; i < labels; ++i) {
-            var label = new Label(i);
-            var follow = Transitions[state, label];
-            if (follow != State.Error) {
-                yield return (label, follow);
-            }
-        }
+        return Table.Follow(state, Labelling[rune]);
     }
 }
 
@@ -69,7 +49,7 @@ public static class Dfa
     {
         private readonly List<ImmutableArray<Rule<T>>> _states = [];
         private readonly Dictionary<EquatableArray<Rule<T>>, State> _stateMap = [];
-        private readonly List<(State From, RuneSet Set, State To)> _transitions = [];
+        private readonly List<(State From, State To, RuneSet Set)> _transitions = [];
         private readonly Dictionary<State, RuneClass> _derivativeClasses = [];
         private RuneClass _globalDerivativeClass = RuneClass.Full;
 
@@ -88,7 +68,7 @@ public static class Dfa
             return new Dfa<T>(
                 initialState,
                 AcceptanceMap(),
-                TransitionTable(labelling),
+                new TransitionTable(_transitions, labelling, _states.Count),
                 labelling
             );
         }
@@ -110,19 +90,6 @@ public static class Dfa
                     }
                 }
             }
-        }
-
-        private State[,] TransitionTable(RuneLabelling labelling)
-        {
-            var table = new State[_states.Count, labelling.Count];
-
-            foreach (var (source, set, target) in _transitions) {
-                foreach (var label in labelling.LabelsIn(set)) {
-                    table[source, label] = target;
-                }
-            }
-
-            return table;
         }
 
         private ImmutableDictionary<State, T> AcceptanceMap()
@@ -176,10 +143,10 @@ public static class Dfa
             var i = _transitions.FindIndex(triple => triple.From == from && triple.To == to);
             if (i >= 0) {
                 var fromSet = _transitions[i].Set;
-                _transitions[i] = (from, set.Union(fromSet), to);
+                _transitions[i] = (from, to, set.Union(fromSet));
             }
             else {
-                _transitions.Add((from, set, to));
+                _transitions.Add((from, to, set));
             }
         }
     }

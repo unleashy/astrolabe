@@ -162,7 +162,7 @@ public class Compiler(Source source, ProblemList problems)
             """
         );
 
-        var stateCount = dfa.Transitions.GetLength(0);
+        var stateCount = dfa.Table.StateCount;
         for (var id = dfa.InitialState.Id; id < stateCount; ++id) {
             var state = new State(id);
             Debug.Assert(state != State.Error);
@@ -182,18 +182,16 @@ public class Compiler(Source source, ProblemList problems)
                     """
                 );
 
-                if (dfa.HasValidEdges(state)) {
+                if (dfa.Table.HasValidEdges(state)) {
                     w.WriteLine("if (status != OperationStatus.Done) goto finish;");
                     w.WriteLine("switch (Label(rune)) {");
                     ++w.Indent;
 
-                        var edges = dfa.ValidEdges(state).GroupBy(it => it.Follow, it => it.Label);
-                        foreach (var edge in edges) {
-                            var criteria = edge.Select(label => label.Id).JoinToString(" or ");
-                            w.WriteLine($"case {criteria}: goto state_{edge.Key.Id};");
-                        }
+                    foreach (var (follow, labels) in dfa.Table.EdgeGroups(state)) {
+                        w.WriteLine($"case {BuildCriteria(labels)}: goto state_{follow.Id};");
+                    }
 
-                        w.WriteLine("default: goto finish;");
+                    w.WriteLine("default: goto finish;");
 
                     --w.Indent;
                     w.WriteLine("}");
@@ -228,6 +226,20 @@ public class Compiler(Source source, ProblemList problems)
             }
             """
         );
+    }
+
+    private static string BuildCriteria(ReadOnlySpan<Label> labels)
+    {
+        if (labels.IsEmpty) return "";
+
+        var sb = new StringBuilder(labels[0].Id.ToString());
+
+        foreach (var label in labels[1 ..]) {
+            sb.Append(" or ");
+            sb.Append(label.Id);
+        }
+
+        return sb.ToString();
     }
 
     private static void EmitLabel(IndentedTextWriter w, RuneLabelling labelling)
