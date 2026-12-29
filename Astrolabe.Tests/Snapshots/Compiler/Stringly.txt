@@ -40,17 +40,14 @@ public sealed class Stringly : IEnumerator<string>, IEnumerable<string>
         }
 
         state_2: {
-            match = (Accept2, currentIndex);
+            match = (Accept109_119, currentIndex);
             var status = Rune.DecodeFromUtf16(_input.AsSpan(currentIndex ..), out var rune, out var len);
             currentIndex += len;
-            if (status != OperationStatus.Done) goto finish;
-            switch (Label(rune)) {
-                default: goto finish;
-            }
+            goto finish;
         }
 
         state_3: {
-            match = (Accept3, currentIndex);
+            match = (Accept109_119, currentIndex);
             var status = Rune.DecodeFromUtf16(_input.AsSpan(currentIndex ..), out var rune, out var len);
             currentIndex += len;
             if (status != OperationStatus.Done) goto finish;
@@ -75,13 +72,10 @@ public sealed class Stringly : IEnumerator<string>, IEnumerable<string>
         }
 
         state_5: {
-            match = (Accept5, currentIndex);
+            match = (Accept72_100, currentIndex);
             var status = Rune.DecodeFromUtf16(_input.AsSpan(currentIndex ..), out var rune, out var len);
             currentIndex += len;
-            if (status != OperationStatus.Done) goto finish;
-            switch (Label(rune)) {
-                default: goto finish;
-            }
+            goto finish;
         }
 
         state_6: {
@@ -123,17 +117,12 @@ public sealed class Stringly : IEnumerator<string>, IEnumerable<string>
         };
     }
 
-    private AcceptResult Accept2(ReadOnlySpan<char> text, Range range)
+    private AcceptResult Accept109_119(ReadOnlySpan<char> text, Range range)
     {
         return Skip();
     }
 
-    private AcceptResult Accept3(ReadOnlySpan<char> text, Range range)
-    {
-        return Skip();
-    }
-
-    private AcceptResult Accept5(ReadOnlySpan<char> text, Range range)
+    private AcceptResult Accept72_100(ReadOnlySpan<char> text, Range range)
     {
         return text[1 .. ^1].ToString();
     }

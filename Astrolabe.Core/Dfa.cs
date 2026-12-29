@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using CommunityToolkit.HighPerformance;
 
 namespace Astrolabe.Core;
 
@@ -32,6 +33,12 @@ public readonly record struct Dfa<T>(
     public State Follow(State state, Rune rune)
     {
         return Transitions[state, Labelling[rune]];
+    }
+
+    [Pure]
+    public bool HasValidEdges(State state)
+    {
+        return Transitions.GetRowSpan(state).ContainsAnyExcept(State.Error);
     }
 
     [Pure]

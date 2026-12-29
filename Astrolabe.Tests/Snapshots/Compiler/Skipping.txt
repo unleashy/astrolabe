@@ -40,7 +40,7 @@ public sealed class Skipping : IEnumerator<int>, IEnumerable<int>
         }
 
         state_2: {
-            match = (Accept2, currentIndex);
+            match = (Accept67_77, currentIndex);
             var status = Rune.DecodeFromUtf16(_input.AsSpan(currentIndex ..), out var rune, out var len);
             currentIndex += len;
             if (status != OperationStatus.Done) goto finish;
@@ -51,13 +51,10 @@ public sealed class Skipping : IEnumerator<int>, IEnumerable<int>
         }
 
         state_3: {
-            match = (Accept3, currentIndex);
+            match = (Accept44_51, currentIndex);
             var status = Rune.DecodeFromUtf16(_input.AsSpan(currentIndex ..), out var rune, out var len);
             currentIndex += len;
-            if (status != OperationStatus.Done) goto finish;
-            switch (Label(rune)) {
-                default: goto finish;
-            }
+            goto finish;
         }
 
         finish: {
@@ -88,12 +85,12 @@ public sealed class Skipping : IEnumerator<int>, IEnumerable<int>
         };
     }
 
-    private AcceptResult Accept2(ReadOnlySpan<char> text, Range range)
+    private AcceptResult Accept67_77(ReadOnlySpan<char> text, Range range)
     {
         return Skip();
     }
 
-    private AcceptResult Accept3(ReadOnlySpan<char> text, Range range)
+    private AcceptResult Accept44_51(ReadOnlySpan<char> text, Range range)
     {
         return 999;
     }

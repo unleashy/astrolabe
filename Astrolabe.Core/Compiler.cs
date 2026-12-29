@@ -171,31 +171,36 @@ public class Compiler(Source source, ProblemList problems)
             w.WriteLine($"state_{state.Id}: {{");
             ++w.Indent;
 
-                if (dfa.AcceptanceMap.ContainsKey(state)) {
-                    w.WriteLine($"match = (Accept{state.Id}, currentIndex);");
+                if (dfa.AcceptanceMap.TryGetValue(state, out var action)) {
+                    w.WriteLine($"match = (Accept{ActionId(action)}, currentIndex);");
                 }
 
                 WriteLineReindented(w,
                     """
                     var status = Rune.DecodeFromUtf16(_input.AsSpan(currentIndex ..), out var rune, out var len);
                     currentIndex += len;
-                    if (status != OperationStatus.Done) goto finish;
                     """
                 );
 
-                w.WriteLine("switch (Label(rune)) {");
-                ++w.Indent;
+                if (dfa.HasValidEdges(state)) {
+                    w.WriteLine("if (status != OperationStatus.Done) goto finish;");
+                    w.WriteLine("switch (Label(rune)) {");
+                    ++w.Indent;
 
-                    var edges = dfa.ValidEdges(state).GroupBy(it => it.Follow, it => it.Label);
-                    foreach (var edge in edges) {
-                        var criteria = edge.Select(label => label.Id).JoinToString(" or ");
-                        w.WriteLine($"case {criteria}: goto state_{edge.Key.Id};");
-                    }
+                        var edges = dfa.ValidEdges(state).GroupBy(it => it.Follow, it => it.Label);
+                        foreach (var edge in edges) {
+                            var criteria = edge.Select(label => label.Id).JoinToString(" or ");
+                            w.WriteLine($"case {criteria}: goto state_{edge.Key.Id};");
+                        }
 
-                    w.WriteLine("default: goto finish;");
+                        w.WriteLine("default: goto finish;");
 
-                --w.Indent;
-                w.WriteLine("}");
+                    --w.Indent;
+                    w.WriteLine("}");
+                }
+                else {
+                    w.WriteLine("goto finish;");
+                }
 
             --w.Indent;
             w.WriteLine("}");
@@ -269,9 +274,11 @@ public class Compiler(Source source, ProblemList problems)
         ImmutableDictionary<State, RuleAction> acceptanceMap
     )
     {
-        foreach (var (state, action) in acceptanceMap) {
+        foreach (var action in acceptanceMap.Values.Distinct()) {
+            var actionId = $"{action.Loc.Start}_{action.Loc.End}";
+
             w.WriteLineNoTabs("");
-            w.WriteLine($"private AcceptResult Accept{state.Id}(ReadOnlySpan<char> text, Range range)");
+            w.WriteLine($"private AcceptResult Accept{actionId}(ReadOnlySpan<char> text, Range range)");
             w.WriteLine("{");
             ++w.Indent;
 
@@ -330,6 +337,8 @@ public class Compiler(Source source, ProblemList problems)
             """
         );
     }
+
+    private static string ActionId(RuleAction action) => $"{action.Loc.Start}_{action.Loc.End}";
 
     private static void WriteLineReindented(IndentedTextWriter w, string s)
     {
