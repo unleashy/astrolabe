@@ -40,7 +40,7 @@ public class Compiler(Source source, ProblemList problems)
         if (problems.Count > 0) return null;
 
         var dfaPerDecl = rulesPerDecl
-            .Select(it => (it.Decl, DfaDesign.Build(it.Rules)))
+            .Select(it => (it.Decl, Dfa.Build(it.Rules)))
             .ToImmutableArray();
 
         var w = new IndentedTextWriter(new StringWriter());
@@ -82,7 +82,7 @@ public class Compiler(Source source, ProblemList problems)
         w.WriteLineNoTabs("");
     }
 
-    private static void EmitDecl(IndentedTextWriter w, Declaration decl, DfaDesign<RuleAction> dfa)
+    private static void EmitDecl(IndentedTextWriter w, Declaration decl, Dfa<RuleAction> dfa)
     {
         switch (decl.Accessibility) {
             case Accessibility.Public:   w.Write("public ");   break;
@@ -149,7 +149,7 @@ public class Compiler(Source source, ProblemList problems)
     private static void EmitMoveNext(
         IndentedTextWriter w,
         string declType,
-        DfaDesign<RuleAction> dfa
+        Dfa<RuleAction> dfa
     )
     {
         WriteLineReindented(w,
@@ -186,11 +186,7 @@ public class Compiler(Source source, ProblemList problems)
                 w.WriteLine("switch (Label(rune)) {");
                 ++w.Indent;
 
-                    var edges = dfa
-                        .ValidLabelsFor(state)
-                        .Select(label => (Label: label, Follow: dfa.Transitions[state, label]))
-                        .GroupBy(it => it.Follow, it => it.Label);
-
+                    var edges = dfa.ValidEdges(state).GroupBy(it => it.Follow, it => it.Label);
                     foreach (var edge in edges) {
                         var criteria = edge.Select(label => label.Id).JoinToString(" or ");
                         w.WriteLine($"case {criteria}: goto state_{edge.Key.Id};");
@@ -249,9 +245,8 @@ public class Compiler(Source source, ProblemList problems)
         w.WriteLine("return (uint)rune.Value switch {");
         ++w.Indent;
 
-        foreach (var group in labelling.All.GroupBy(it => it.Label, it => it.Range)) {
-            var label = group.Key;
-            var criteria = group
+        foreach (var (label, ranges) in labelling.Index) {
+            var criteria = ranges
                 .Select(range => (range.Min.Value, range.Max.Value) switch {
                     (0, 0x10FFFF)                  => "_",
                     var (min, max) when min == max => Fmt(min),

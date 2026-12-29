@@ -7,7 +7,7 @@
     <ToolCommandName>astrolabe</ToolCommandName>
     <PackageOutputPath>./nupkg</PackageOutputPath>
 
-    <AssemblyVersion>0.1.0</AssemblyVersion>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

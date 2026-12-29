@@ -1,4 +1,6 @@
-﻿namespace Astrolabe.Core;
+﻿using System.Collections.Concurrent;
+
+namespace Astrolabe.Core;
 
 public readonly record struct Loc(int Start, int End)
 {
@@ -7,6 +9,7 @@ public readonly record struct Loc(int Start, int End)
 
     public int Length => End - Start;
 
+    [Pure]
     public string Humanise(Source source)
     {
         var start = LineColumn.At(source.Body, Start);
@@ -28,7 +31,7 @@ public readonly record struct Loc(int Start, int End)
 
 file readonly record struct LineColumn(int Line, int Column)
 {
-    private static readonly Dictionary<string, ImmutableArray<int>> LineIndicesCache = [];
+    private static readonly ConcurrentDictionary<string, ImmutableArray<int>> LineIndicesCache = [];
 
     [Pure]
     public static LineColumn At(string text, int index)

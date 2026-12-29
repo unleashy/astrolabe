@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Runtime.InteropServices;
 
 namespace Astrolabe.Core;
 
@@ -18,29 +17,7 @@ public readonly record struct Label(int Id)
 
 public readonly record struct Rule<T>(Re Re, T Value);
 
-public record struct Dfa<T>(DfaDesign<T> Design, State CurrentState)
-{
-    public readonly (bool Ok, T Value) AcceptingValue => Design.AcceptingValue(CurrentState);
-
-    public void Read(char c)
-    {
-        Read(new Rune(c));
-    }
-
-    public void Read(Rune rune)
-    {
-        CurrentState = Design.Follow(CurrentState, rune);
-    }
-
-    public void Read(string s)
-    {
-        foreach (var rune in s.EnumerateRunes()) {
-            Read(rune);
-        }
-    }
-}
-
-public readonly record struct DfaDesign<T>(
+public readonly record struct Dfa<T>(
     State InitialState,
     ImmutableDictionary<State, T> AcceptanceMap,
     State[,] Transitions,
@@ -58,24 +35,23 @@ public readonly record struct DfaDesign<T>(
     }
 
     [Pure]
-    public IEnumerable<Label> ValidLabelsFor(State state)
+    public IEnumerable<(Label Label, State Follow)> ValidEdges(State state)
     {
         var labels = Labelling.Count;
         for (var i = 0; i < labels; ++i) {
-            if (Transitions[state, i] != State.Error) {
-                yield return new Label(i);
+            var label = new Label(i);
+            var follow = Transitions[state, label];
+            if (follow != State.Error) {
+                yield return (label, follow);
             }
         }
     }
-
-    [Pure]
-    public Dfa<T> ToDfa() => new(this, InitialState);
 }
 
-public static class DfaDesign
+public static class Dfa
 {
     [Pure]
-    public static DfaDesign<T> Build<T>(ImmutableArray<Rule<T>> rules)
+    public static Dfa<T> Build<T>(ImmutableArray<Rule<T>> rules)
     {
         if (rules.IsDefaultOrEmpty) {
             throw new ArgumentException("At least one rule is required", nameof(rules));
@@ -91,11 +67,11 @@ public static class DfaDesign
     {
         private readonly List<ImmutableArray<Rule<T>>> _states = [];
         private readonly Dictionary<EquatableArray<Rule<T>>, State> _stateMap = [];
-        private readonly Dictionary<(State, RuneSet), State> _transitions = [];
+        private readonly List<(State From, RuneSet Set, State To)> _transitions = [];
         private readonly Dictionary<State, RuneClass> _derivativeClasses = [];
         private RuneClass _globalDerivativeClass = RuneClass.Full;
 
-        public DfaDesign<T> Build()
+        public Dfa<T> Build()
         {
             var (errorState, _) = AddState([.. rules.Select(r => r with { Re = Re.Zero })]);
             Debug.Assert(errorState == State.Error);
@@ -105,9 +81,9 @@ public static class DfaDesign
 
             Explore(initialState);
 
-            var labelling = DfaRuneLabelling.Create(_globalDerivativeClass);
+            var labelling = new DfaRuneLabelling(_globalDerivativeClass);
 
-            return new DfaDesign<T>(
+            return new Dfa<T>(
                 initialState,
                 AcceptanceMap(),
                 TransitionTable(labelling),
@@ -138,11 +114,9 @@ public static class DfaDesign
         {
             var table = new State[_states.Count, labelling.Count];
 
-            foreach (var ((from, set), to) in _transitions) {
-                foreach (var (label, representative) in labelling) {
-                    if (set.Contains(representative)) {
-                        table[from, label] = to;
-                    }
+            foreach (var (source, set, target) in _transitions) {
+                foreach (var label in labelling.LabelsIn(set)) {
+                    table[source, label] = target;
                 }
             }
 
@@ -196,79 +170,50 @@ public static class DfaDesign
 
         private void AddTransition(State from, RuneSet set, State to)
         {
-            // If we can find (from, set') -> to where set' is any other RuneSet, then merge them
-            var x = _transitions.TryFind(kv => {
-                var ((f, _), t) = kv;
-                return from == f && to == t;
-            });
-
-            if (x is var ((from2, fromSet), to2)) {
-                _transitions.Remove((from2, fromSet));
-                _transitions.Add((from2, fromSet.Union(set)), to2);
+            // If we can find (from, set') -> to where set' is any other RuneSet, then merge
+            var i = _transitions.FindIndex(triple => triple.From == from && triple.To == to);
+            if (i >= 0) {
+                var fromSet = _transitions[i].Set;
+                _transitions[i] = (from, set.Union(fromSet), to);
             }
             else {
-                _transitions.Add((from, set), to);
+                _transitions.Add((from, set, to));
             }
         }
     }
 }
 
-public readonly record struct DfaRuneLabelling
+public readonly struct DfaRuneLabelling
 {
     private readonly ImmutableArray<(RuneRange Range, Label Label)> _all;
-    private readonly ImmutableArray<(RuneRange Range, Label Label)?> _ascii;
+    public ImmutableDictionary<Label, RuneSet> Index { get; }
+    public int Count { get; }
 
-    private DfaRuneLabelling(
-        ImmutableArray<(RuneRange Range, Label Label)> all,
-        ImmutableArray<(RuneRange Range, Label Label)?> ascii,
-        int count
-    )
+    public DfaRuneLabelling(RuneClass runeClass)
     {
-        _all = all;
-        _ascii = ascii;
-        Count = count;
-    }
+        Index =
+            runeClass
+                .Select((set, i) => KeyValuePair.Create(new Label(i), set))
+                .ToImmutableDictionary();
 
-    public static DfaRuneLabelling Create(RuneClass runeClass)
-    {
-        var all = runeClass
-            .SelectMany((set, i) => set.Select(range => (Range: range, Label: new Label(i))))
+        _all = Index
+            .SelectMany(kv => kv.Value.Select(range => (Range: range, Label: kv.Key)))
             .OrderBy(it => it.Range)
             .ToImmutableArray();
 
-        if (all.IsEmpty) {
+        if (_all.IsEmpty) {
             throw new ArgumentException("Cannot create a labelling from an empty RuneClass");
         }
-        else if (all[^1].Range.Max.Value != 0x10FFFF) {
+        else if (_all[^1].Range.Max.Value != 0x10FFFF) {
             throw new ArgumentException(
                 "Cannot create a labelling from a RuneClass that does not cover the full Unicode range"
             );
         }
 
-        var asciiRange = RuneRange.Create(0, 0x7F);
-        var ascii = new (RuneRange, Label)?[asciiRange.Max.Value + 1];
-        foreach (var (range, label) in all) {
-            if (range.Min > asciiRange.Max) break;
-            if (range.Intersect(asciiRange) is {} ixn) {
-                ascii.AsSpan(ixn.Min.Value .. (ixn.Max.Value + 1)).Fill((ixn, label));
-            }
-        }
-
-        return new DfaRuneLabelling(
-            all,
-            ImmutableCollectionsMarshal.AsImmutableArray(ascii),
-            runeClass.Count
-        );
+        Count = runeClass.Count;
     }
 
-    public int Count { get; }
-
-    public Label this[Rune rune] => FindAscii(rune) ?? Find(rune);
-
-    private Label? FindAscii(Rune rune)
-    {
-        return rune.IsAscii ? _ascii[rune.Value]?.Label : null;
-    }
+    public Label this[Rune rune] => Find(rune);
 
     private Label Find(Rune rune)
     {
@@ -289,13 +234,12 @@ public readonly record struct DfaRuneLabelling
         return span[i].Label;
     }
 
-    public ImmutableArray<(RuneRange Range, Label Label)> All => _all;
-
-    public IEnumerator<(Label Label, Rune Representative)> GetEnumerator()
+    public IEnumerable<Label> LabelsIn(RuneSet set)
     {
         foreach (var (range, label) in _all) {
-            var representative = range.Min;
-            yield return (label, representative);
+            if (set.Contains(range.Min)) {
+                yield return label;
+            }
         }
     }
 }

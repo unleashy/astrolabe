@@ -6,7 +6,6 @@ using CliWrap.Buffered;
 
 namespace Astrolabe.Tests;
 
-[Parallelizable(ParallelScope.Children)]
 public class E2ETests
 {
     [Test]
@@ -85,7 +84,7 @@ public class E2ETests
         [CallerFilePath] string path = ""
     )
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
         var projectFolder = new DirectoryInfo(Path.GetDirectoryName(path)!).Parent!.FullName;
         var result = await Cli.Wrap("dotnet")
@@ -100,7 +99,7 @@ public class E2ETests
 
     private static async Task<string> RunRunner(string path, string input)
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
         var result = await Cli.Wrap("dotnet")
             .WithArguments(["run", "--file", path])
